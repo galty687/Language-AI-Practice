@@ -1,6 +1,6 @@
 ---
-title: "5.4 合成数据"
-description: "Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven：合成数据的方法谱系与风险"
+title: "合成数据"
+description: "Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven：通用合成数据的方法谱系与风险"
 ---
 
 ## 为什么需要合成数据
@@ -22,11 +22,14 @@ C --> C2[Humpback]
 D --> D1[PersonaHub]
 D --> D2[Orca 解释式调优]
 E --> E1[Evol-Instruct/WizardLM]`} />
----
+
+<Callout type="info">
+本节讲**通用合成方法**。如果你的目标语言是中文方言、藏语、或其他低资源场景，请在读完本节后继续看 [5.4 低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis)——那里讨论翻译、跨语言迁移、原生标注、反向翻译、中转语言等**针对低资源的专门路径**，许多低资源方法都是本节通用方法的改写或混合。
+</Callout>
 
 ## 一、Self-Instruct：合成数据的起点
 
-Wang 等人（ACL 2023, arXiv:2212.10560）提出的 Self-Instruct 是整个谱系的母题。核心循环：
+Wang 等人（ACL 2023, arXiv:2212.10560）提出的 **Self-Instruct** 是整个谱系的母题。核心循环：
 
 <Steps>
 <Step>
@@ -48,14 +51,12 @@ Wang 等人（ACL 2023, arXiv:2212.10560）提出的 Self-Instruct 是整个谱�
 
 <Step>
 ### 过滤与去重
-- 使用 ROUGE-L < 0.7 剔除与池内指令过相似的样本；
+- 使用 ROUGE-L &lt; 0.7 剔除与池内指令过相似的样本；
 - 规则过滤：长度异常、包含 "image/picture" 关键词（文本模型无法处理）等。
 </Step>
 </Steps>
 
-**成果**：5.2 万条指令 + 8.2 万条实例，成本 < 100 美元。**但 Wang 自己的审计发现 46% 的样本存在问题**——这也是"合成后必须过滤"成为行规的起点。
-
----
+**成果**：5.2 万条指令 + 8.2 万条实例，成本 &lt; 100 美元。**但 Wang 自己的审计发现 46% 的样本存在问题**——这也是"合成后必须过滤"成为行规的起点。
 
 ## 二、Evol-Instruct / WizardLM：让指令"进化"
 
@@ -79,8 +80,6 @@ Prompt 模板：
 ```
 
 **WizardCoder / WizardMath** 将同一配方迁移到代码与数学，验证了 Evol 策略的通用性。
-
----
 
 ## 三、MAGPIE：从 Base Model "诱发" Prompt
 
@@ -112,18 +111,16 @@ Xu 等（ICLR 2025, arXiv:2406.08464）的 **MAGPIE** 是最近两年最惊艳�
 
 **Llama-3-8B-Base 在 30 万条 MAGPIE 数据上微调后，可与 Llama-3-8B-Instruct 正面抗衡**——这证明了一件关键的事：**对齐数据并不神秘，它就藏在对齐模型的分布里**。
 
-<Callout type="info">
-**低资源警示**：当教师模型对目标语言不流利时（如对藏语、盖丘亚语），MAGPIE 会退化——它只能"诱发"模型已经擅长的语言。低资源场景需结合 logit processor + 语言识别过滤。
+<Callout type="warn">
+**低资源警示**：当教师模型对目标语言不流利时（如对藏语、盖丘亚语），MAGPIE 会退化——它只能"诱发"模型已经擅长的语言。低资源场景需结合 logit processor + 语言识别过滤，详见 [5.4 低资源合成](/docs/lecture-5/low-resource-synthesis#路径-4零种子与最小种子)。
 </Callout>
-
----
 
 ## 四、Persona-Driven：PersonaHub
 
-腾讯 PersonaHub（Chan/Ge et al., 2024, arXiv:2406.20094）走向"角色多样性"的极端：
+腾讯 **PersonaHub**（Chan/Ge et al., 2024, arXiv:2406.20094）走向"角色多样性"的极端：
 
-1. 从网络文本中合成 **10 亿级 persona**（如"一位研究量子纠错的博士生"、"一位在东京开居酒屋的大叔"）；
-2. 以每个 persona 为条件，生成该角色可能会问/写的指令与回复。
+1. 从网络文本中合成 **10 亿级 persona**（如"一位研究量子纠错的博士生"、"一位在东京开居酒屋的大叔"）
+2. 以每个 persona 为条件，生成该角色可能会问/写的指令与回复
 
 Prompt 示例：
 
@@ -135,11 +132,19 @@ Output:
 
 **效果**：在 7B 学生模型上复现了接近 GPT-4 的 MATH 性能。Persona-Driven 本质上是"可控多样性生成器"——通过显式枚举 persona 空间来扩展指令空间。
 
----
+## 五、反向翻译：Humpback
 
-## 五、质量控制：Judge Filtering
+Li 等（ICLR 2024 Oral, arXiv:2308.06259）提出的 **Humpback / Instruction Back-Translation** 颠倒了常规的流向：
 
-合成数据的 46% 问题样本必须被过滤掉。**LLM-as-Judge** 是最主流的工具：
+1. 给模型大量**未标注的网页文档**
+2. 教它为每篇文档**反向预测一条可能的用户指令**
+3. 这样得到(指令, 文档)对，经 1-5 分自评过滤到精选子集
+
+Humpback-65B 在 AlpacaEval 上击败 Guanaco、LIMA 和 Falcon-Instruct——且**没有用更强教师的蒸馏**。这一思路后来被 COIG-Kun（中文反向翻译）直接继承。
+
+## 六、质量控制：Judge Filtering
+
+合成数据的 46% 问题样本必须被过滤掉。**LLM-as-Judge** 是最主流的工具（详见[第 8 讲 LLM as Judge](/docs/lecture-8)）：
 
 ```python
 JUDGE_PROMPT = """你是一位 SFT 数据质检员。请从以下维度对一条(指令, 回复)对打 1-5 分：
@@ -158,13 +163,11 @@ JUDGE_PROMPT = """你是一位 SFT 数据质检员。请从以下维度对一条
 
 **关键实践**：
 
-- Judge 模型应**强于**生成模型（如生成用 GPT-3.5、Judge 用 GPT-4）；
-- 单点打分 < 配对比较（Nemotron-4 报告）：Chat-Hard 上**奖励模型作为 Judge**（0.87）> LLM-as-Judge（0.54）；
-- 多 Judge 投票可显著降低位置偏置、长度偏置（详见第 8 讲 LLM as Judge）。
+- Judge 模型应**强于**生成模型（如生成用 GPT-3.5、Judge 用 GPT-4）
+- 单点打分 &lt; 配对比较（Nemotron-4 报告）：Chat-Hard 上**奖励模型作为 Judge**（0.87）&gt; LLM-as-Judge（0.54）
+- 多 Judge 投票可显著降低位置偏置、长度偏置（详见第 8 讲 LLM as Judge）
 
----
-
-## 六、合成数据的三大风险
+## 七、合成数据的三大风险
 
 <Callout type="warn">
 合成数据"看起来很美"，但忽视以下三个风险会导致训练塌陷。
@@ -180,11 +183,9 @@ Alpaca 系模板："Below is an instruction... Write a response..." 训练数据
 
 ### 风险 3：教师模型偏置的传递
 
-当 Claude-3.5 是教师时，学生模型会继承 Claude 的回避倾向（"作为 AI，我不能..."）；用 GPT-4 当教师，则继承 OpenAI 的格式偏好（列表、bullet point 过多）。**Aya Expanse 的"数据套利"（针对不同子任务从不同教师模型采样）是对这一风险的系统回应**。
+当 Claude-3.5 是教师时，学生模型会继承 Claude 的回避倾向（"作为 AI，我不能……"）；用 GPT-4 当教师，则继承 OpenAI 的格式偏好（列表、bullet point 过多）。**Aya Expanse 的"数据套利"（针对不同子任务从不同教师模型采样）是对这一风险的系统回应**。
 
----
-
-## 七、方法对比速查
+## 八、方法对比速查
 
 | 方法 | 种子需求 | 多样性 | 成本 | 适合场景 |
 | --- | --- | --- | --- | --- |
@@ -202,5 +203,12 @@ Alpaca 系模板："Below is an instruction... Write a response..." 训练数据
 | Evol-Instruct | 通过 5+1 种变异提升难度与多样性 |
 | MAGPIE | 从对齐模型前缀诱发 prompt，无需种子 |
 | PersonaHub | 角色多样性驱动的可控生成 |
+| Humpback | 反向翻译：从未标注文档找指令 |
 | Judge | 合成后必须过滤：46% 样本有问题 |
 | 风险 | 模式坍塌 / 模板过拟合 / 教师偏置传递 |
+
+## 下一步
+
+- 面向中文方言 / 藏语 / 其他低资源语言的专门方法：→ [5.4 低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis)
+- 合成数据的质量过滤管线：→ [5.5 质量过滤](/docs/lecture-5/quality-filtering)
+- 动手实验：→ [上机实验](/docs/lecture-5/lab)

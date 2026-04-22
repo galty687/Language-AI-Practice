@@ -15,7 +15,7 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
     Alpaca、Vicuna/ShareGPT、UltraChat 等把强教师模型（GPT-3.5/4）的输出当金标
   </Card>
   <Card title="合成集">
-    Self-Instruct、Evol-Instruct、MAGPIE、PersonaHub 从少量种子出发自增扩
+    Self-Instruct、Evol-Instruct、MAGPIE、PersonaHub 从少量种子出发自增扩（方法细节见 [5.3 合成数据](/docs/lecture-5/synthetic-data)）
   </Card>
   <Card title="对话集">
     LMSYS-Chat-1M、WildChat、OpenHermes，源自真实用户对话日志
@@ -40,6 +40,7 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
 | **OpenHermes 2.5** | ~1M | 聚合多源 | MIT | Teknium 维护 |
 | **OpenAssistant** | 161K | 人工+偏好树 | Apache-2.0 | 35 语言，含对话树 |
 | **LIMA** | 1K | 精选人工 | 研究 | "Less Is More"——仅 1K 条可比肩 52K |
+| **FLAN v2** | 15M+ | 多任务模板化 | Apache-2.0 | 超大规模；判别任务强 |
 | **Evol-Instruct / WizardLM** | 250K | 合成演化 | MIT | 5 种深化 + 1 种广度变异 |
 | **Magpie** | 300K | 零种子合成 | MIT | 从 Llama-3-Instruct 自提取 |
 | **PersonaHub** | 1B personas | 合成（Persona 驱动） | 研究（腾讯） | 10 亿角色作为条件 |
@@ -52,6 +53,7 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
 | **WizardMath** | 15K | 数学推理（过程奖励 RL） |
 | **MetaMathQA** | 395K | GSM8K / MATH 增强 |
 | **ToolBench** | 126K | 多工具调用 |
+| **ToolAlpaca** | 3.9K | API 调用轨迹 |
 | **Nemotron-4 340B 合成** | ~1M+ | NVIDIA 报告 98% 是合成的 |
 
 ### 偏好数据（DPO / RLHF）
@@ -65,7 +67,7 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
 
 ## 多语与低资源数据集
 
-见 [低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis) 的详细讨论，这里给一个按区域的速查：
+详细讨论见 [5.4 低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis)，这里给一个按区域的速查：
 
 | 区域 | 代表数据集 | 规模 & 语言 |
 | --- | --- | --- |
@@ -92,57 +94,6 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
 | **[AI4Bharat](https://ai4bharat.org/)** | 印度语系 | 多印度语 |
 | **[Masakhane](https://www.masakhane.io/)** | 非洲语系 | 社区治理范式 |
 
-## 格式规范速查
-
-现代工具链默认支持三种格式，选哪种取决于训练器：
-
-<Tabs items={['Alpaca', 'ShareGPT', 'OpenAI messages / ChatML']}>
-<Tab value="Alpaca">
-
-```json
-{
-  "instruction": "用两句话解释 RAG。",
-  "input": "",
-  "output": "RAG 是检索增强生成的缩写。它通过先从外部知识库检索相关文档、再交给 LLM 生成答案来降低幻觉。"
-}
-```
-
-单轮为主；TRL `SFTTrainer`、unsloth 默认支持。`input` 字段可选。
-
-</Tab>
-<Tab value="ShareGPT">
-
-```json
-{
-  "conversations": [
-    {"from": "human", "value": "你好"},
-    {"from": "gpt", "value": "你好！有什么可以帮你？"}
-  ]
-}
-```
-
-多轮友好；LLaMA-Factory / Axolotl 首选；也是中文生态事实标准。
-
-</Tab>
-<Tab value="OpenAI messages / ChatML">
-
-```json
-{
-  "messages": [
-    {"role": "system", "content": "你是一位中文助手"},
-    {"role": "user", "content": "写一首关于春天的诗"},
-    {"role": "assistant", "content": "春风拂面柳丝长……"}
-  ]
-}
-```
-
-与 Qwen / Llama-3 / GPT-4o 的 chat template 原生兼容；**推荐**作为新项目的标准格式。
-
-</Tab>
-</Tabs>
-
-详见 [准备 SFT 数据](/docs/lecture-5/sft-data-preparation) 关于 chat template 与 masking 的讨论。
-
 ## 许可证与合规
 
 <Callout type="warn">
@@ -161,6 +112,7 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
 - **Evol-Instruct / WizardLM** (MIT)
 - **Magpie** (MIT)
 - **UltraFeedback** (MIT，偏好数据)
+- **FLAN v2** (Apache-2.0)
 
 ## 自建还是采购？一个简单决策
 
@@ -169,17 +121,17 @@ description: "SFT 与后训练的主流开源数据集清单、聚合枢纽与�
   A -->|是| C["该领域<br/>已有开源集吗?"]
   C -->|是| D["在开源集上微调 +<br/>少量自建测试集"]
   C -->|否| E["种子数据量?"]
-  E -->|&lt;100| F["Magpie 零种子合成<br/>或 Self-Instruct 小种子"]
+  E -->|<100| F["Magpie 零种子合成<br/>或 Self-Instruct 小种子"]
   E -->|100-1000| G["Evol-Instruct + Judge 过滤"]
-  E -->|&gt;1000| H["混合配方:<br/>人工 + 合成 + 偏好"]`} />
+  E -->|>1000| H["混合配方:<br/>人工 + 合成 + 偏好"]`} />
 
 ## 下一步
 
-- 决定格式之后：→ [准备 SFT 数据](/docs/lecture-5/sft-data-preparation)
-- 合成工具链细节：→ [合成数据](/docs/lecture-5/synthetic-data)
-- 低资源场景：→ [低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis)
-- 要不要再过滤：→ [质量过滤](/docs/lecture-5/quality-filtering)
+- 拿到数据后怎么准备（格式、chat template、masking）：→ [5.2 准备 SFT 数据](/docs/lecture-5/sft-data-preparation)
+- 需要自己合成：→ [5.3 合成数据](/docs/lecture-5/synthetic-data)
+- 目标是中文方言 / 藏语 / 其他低资源语言：→ [5.4 低资源语言 SFT 数据合成](/docs/lecture-5/low-resource-synthesis)
+- 过滤：→ [5.5 质量过滤](/docs/lecture-5/quality-filtering)
 
 ## 关键词
 
-`Alpaca` · `Dolly-15k` · `ShareGPT` · `UltraChat` · `OpenHermes` · `Aya` · `LMSYS-Chat-1M` · `HH-RLHF` · `UltraFeedback` · `Hugging Face Datasets` · `ModelScope` · `License Compliance`
+`Alpaca` · `Dolly-15k` · `ShareGPT` · `UltraChat` · `OpenHermes` · `FLAN` · `Aya` · `LMSYS-Chat-1M` · `HH-RLHF` · `UltraFeedback` · `Hugging Face Datasets` · `ModelScope` · `License Compliance`

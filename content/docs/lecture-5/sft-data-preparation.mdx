@@ -1,78 +1,35 @@
 ---
-title: "5.2 SFT 数据准备"
-description: "SFT 数据的类型谱系、四种主流格式规范、chat template 与 masking loss、去污染流程"
+title: "准备 SFT 数据"
+description: "SFT 数据的结构：四种主流格式、chat template、masking loss 与数据去污染"
 ---
 
-## SFT 数据的四种类型
+## 从"一堆对话"到"可训练的 SFT 数据集"
 
-监督微调（Supervised Fine-Tuning, SFT）数据并不只有一种形态。按用途与结构，可划分为四类：
+你拿到数据之后（不管来源是[开源数据集](/docs/lecture-5/data-sources)、[合成](/docs/lecture-5/synthetic-data)还是[低资源合成](/docs/lecture-5/low-resource-synthesis)），下一步都是把它做成**可被训练器正确消费的格式**。本节回答三个问题：
 
-<Cards>
-  <Card title="通用指令" href="#通用指令数据">
-    Alpaca、Dolly、FLAN、OpenHermes、UltraChat
-  </Card>
-  <Card title="领域数据" href="#领域数据">
-    医疗问诊、法律咨询、代码辅助、学术写作
-  </Card>
-  <Card title="对话数据" href="#对话数据">
-    ShareGPT、Vicuna 多轮、WildChat 真实日志
-  </Card>
-  <Card title="工具调用" href="#工具调用数据">
-    ToolBench、ToolAlpaca、API 调用轨迹
-  </Card>
-</Cards>
+1. **用什么格式存？**（Alpaca / ShareGPT / OpenAI messages / ChatML）
+2. **怎么让训练器只在 assistant token 上算损失？**（chat template + masking）
+3. **怎么避免训练集泄漏到测试集？**（decontamination）
 
-### 通用指令数据
+<Callout type="info">
+本节不讨论"去哪里找数据"——那在 [5.1 常见数据来源](/docs/lecture-5/data-sources)；也不讨论"如何合成数据"——那在 [5.3 合成数据](/docs/lecture-5/synthetic-data) 和 [5.4 低资源合成](/docs/lecture-5/low-resource-synthesis)。
+</Callout>
 
-覆盖广泛任务的"基础盘"，用来让基座模型学会"听懂指令"本身。代表性数据：
-
-| 数据集 | 规模 | 来源 | 特点 |
-| --- | --- | --- | --- |
-| **Alpaca** | 5.2 万 | Self-Instruct + text-davinci-003 | 开创者，许可证为 CC BY-NC |
-| **Dolly-15k** | 1.5 万 | 人工编写 | 可商用 |
-| **FLAN v2** | 1500+ 万 | 多任务模板化 | 超大规模、判别型任务强 |
-| **OpenHermes 2.5** | 100 万 | 聚合蒸馏 | 聊天风格多样 |
-| **UltraChat** | 150 万 | ChatGPT 自聊 | 多轮对话 |
-
-### 领域数据
-
-为垂直场景定制，目标是让模型掌握特定领域的**行话、知识与回答风格**。构建方式多为：
-
-1. 从领域文档（药品说明书、法条、论文）抽取语料；
-2. 用 GPT-4 为每条语料合成 Q/A 对；
-3. 领域专家抽样审校。
-
-### 对话数据
-
-解决"单轮指令→多轮交流"的能力迁移。核心差异在于：**需要建模上下文依赖**——后续用户发言往往省略主语、用指代词、依赖前面 assistant 的回复。
-
-### 工具调用数据
-
-教模型何时"停下来调用工具"、以什么 JSON 格式输出工具调用、如何解析工具返回。典型格式会增加 `tool` 角色：
-
-```json
-{"role": "assistant", "content": null, "tool_calls": [{"name": "search", "arguments": {"q": "GDP 2024"}}]}
-{"role": "tool", "content": "中国2024年GDP为..."}
-{"role": "assistant", "content": "根据最新数据..."}
-```
-
----
-
-## 四种主流格式规范
+## 一、四种主流格式规范
 
 ### 1. Alpaca 格式
 
-最简单，单轮，字段固定：
+最简单、单轮、字段固定：
 
 ```json
 {
   "instruction": "用三句话介绍量子计算",
   "input": "",
-  "output": "量子计算是一种利用量子力学原理进行信息处理的新型计算范式..."
+  "output": "量子计算是一种利用量子力学原理进行信息处理的新型计算范式……"
 }
 ```
 
-拼接规则：`instruction + "\n" + input`（如果 input 非空）→ user；`output` → assistant。
+拼接规则：`instruction + "\n" + input`（若 input 非空）→ user；`output` → assistant。
 
 ### 2. ShareGPT 格式
 
@@ -82,30 +39,44 @@ description: "SFT 数据的类型谱系、四种主流格式规范、chat templa
 {
   "conversations": [
     {"from": "human", "value": "什么是机器学习？"},
-    {"from": "gpt",   "value": "机器学习是人工智能的一个分支..."},
+    {"from": "gpt",   "value": "机器学习是人工智能的一个分支……"},
     {"from": "human", "value": "它和深度学习有什么区别？"},
-    {"from": "gpt",   "value": "深度学习是机器学习的子集..."}
+    {"from": "gpt",   "value": "深度学习是机器学习的子集……"}
   ]
 }
 ```
 
 ### 3. OpenAI messages 格式
 
-当前最标准的"通用载体"，被 Qwen、Llama、DeepSeek 等官方模板原生支持：
+当前最标准的"通用载体"，被 Qwen / Llama / DeepSeek 等的官方 chat template 原生支持：
 
 ```json
 {
   "messages": [
     {"role": "system", "content": "你是一个有帮助的助手。"},
     {"role": "user",   "content": "用三句话介绍量子计算"},
-    {"role": "assistant", "content": "量子计算是..."}
+    {"role": "assistant", "content": "量子计算是……"}
+  ]
+}
+```
+
+同时支持 `tool` 角色用于工具调用：
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "2024 年中国 GDP 是多少？"},
+    {"role": "assistant", "content": null,
+     "tool_calls": [{"name": "search", "arguments": {"q": "GDP 2024 中国"}}]},
+    {"role": "tool", "content": "中国 2024 年 GDP 为 134 万亿元……"},
+    {"role": "assistant", "content": "根据最新数据……"}
   ]
 }
 ```
 
 ### 4. Qwen ChatML 格式
 
-Qwen3 系列底层采用的聊天模板格式：
+Qwen 系列底层采用的聊天模板格式：
 
 ```text
 <|im_start|>system
@@ -113,7 +84,7 @@ You are a helpful assistant.<|im_end|>
 <|im_start|>user
 用三句话介绍量子计算<|im_end|>
 <|im_start|>assistant
-量子计算是...<|im_end|>
+量子计算是……<|im_end|>
 ```
 
 ### 格式对比速查
@@ -125,15 +96,15 @@ You are a helpful assistant.<|im_end|>
 | OpenAI messages | 是 | system/user/assistant/tool | 是 | **首选** |
 | Qwen ChatML | 是 | system/user/assistant | 是 | 模型底层 |
 
-<Callout type="info">
+<Callout type="tip">
 **实用建议**：**永远以 OpenAI messages 格式存储数据**，在训练时用 `tokenizer.apply_chat_template()` 自动转换成目标模型需要的底层格式。这样可以在不同模型（Qwen、Llama、Mistral）之间无缝迁移。
 </Callout>
 
----
+## 二、Chat Template 与 Masking Loss
 
-## Chat Template 与 Masking Loss
+### 2.1 不要手动拼接
 
-### 不要手动拼接
+每个模型系列都有自己微妙的 chat template（差几个空格、`<|im_end|>` vs `</s>`、BOS 处理方式等），手动拼接是 bug 温床。正确做法：
 
 ```python
 from transformers import AutoTokenizer
@@ -143,7 +114,7 @@ tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-1.7B")
 messages = [
     {"role": "system", "content": "You are a helpful assistant."},
     {"role": "user",   "content": "用三句话介绍量子计算"},
-    {"role": "assistant", "content": "量子计算是..."}
+    {"role": "assistant", "content": "量子计算是……"},
 ]
 
 formatted = tokenizer.apply_chat_template(
@@ -153,17 +124,21 @@ formatted = tokenizer.apply_chat_template(
 )
 ```
 
-### Masking Loss 的核心公式
+### 2.2 Masking Loss 的核心公式
 
 SFT 的训练目标是**仅在 assistant token 上计算交叉熵损失**：
 
 $$
-\mathcal{L}_{\text{SFT}} = -\frac{1}{|\mathcal{A}|}\sum_{t=1}^{T} m_t \cdot \log P_\theta(x_t | x_{<t})
+\mathcal{L}_{\text{SFT}} = -\frac{1}{|\mathcal{A}|}\sum_{t=1}^{T} m_t \cdot \log P_\theta(x_t \mid x_{<t})
 $$
 
-其中 $m_t = 1$ 当且仅当第 $t$ 个 token 属于 assistant 回复，否则 $m_t = 0$。**user 和 system 的 token 不贡献梯度**。
+其中 $m_t \in \{0, 1\}$ 是二值掩码：**assistant token 为 1，其他为 0**；$|\mathcal{A}| = \sum_t m_t$ 是 assistant token 总数。
 
-在 TRL 中：
+<Callout type="info">
+为什么 user / system 的 token 不贡献梯度？训练"学会说话"而不是"学会重复用户输入"。如果把 user token 也算进 loss，模型会把大量能力分配给"复述指令"。
+</Callout>
+
+### 2.3 用 TRL 一键搞定
 
 ```python
 from trl import SFTTrainer, SFTConfig
@@ -184,23 +159,30 @@ trainer = SFTTrainer(
 
 TRL 会自动识别 assistant 片段并生成掩码，无需手动切分。
 
----
+### 2.4 常见 Bug 速查
 
-## 数据去污染（Data Decontamination）
+| 症状 | 常见根因 |
+| --- | --- |
+| 训练 loss 异常低（&lt;0.1） | 掩码把 user token 也算进去了（训练变成"复述" task） |
+| 推理时停不下来 | `eos_token` 没正确加入或未被作为终止符 |
+| 模型"开头说话很奇怪" | BOS 处理不一致（训练时加 BOS，推理时没加） |
+| 多轮对话不自然 | 多轮之间用了错误的分隔符（如手动拼接了 `\n` 而非模板 turn 分隔） |
 
-这是在"你交付模型之前"必须做的最后一步：**检查 SFT 数据是否泄漏了常用评测集**。如果泄漏，模型在基准上的得分会虚高，实际能力被严重误判。
+## 三、数据去污染（Data Decontamination）
 
-### 常见污染源
+这是在"你交付模型之前"必须做的最后一步：**检查 SFT 数据是否泄漏了常用评测集**。如果泄漏，模型在基准上的得分会虚高、实际能力被严重误判。
 
-- **Alpaca / FLAN**：与 MMLU、BBH 部分重叠；
-- **UltraChat**：偶尔复述 MT-Bench 题目；
-- **自采网页数据**：C-Eval、CMMLU 原始题目已广泛被爬。
+### 3.1 常见污染源
 
-### 检测方法
+- **Alpaca / FLAN**：与 MMLU、BBH 部分重叠
+- **UltraChat**：偶尔复述 MT-Bench 题目
+- **自采网页数据**：C-Eval、CMMLU 原始题目已广泛被爬
 
-1. **n-gram 匹配**：对评测集的每道题抽取 13-gram，检查 SFT 数据中是否命中；
-2. **embedding 相似度**：对每条 SFT 样本与评测题计算余弦相似度，阈值通常 0.85+ 视为可疑；
-3. **精确子串**：对较短评测题（如 GSM8K）直接做 substring 查询。
+### 3.2 检测方法
+
+1. **n-gram 匹配**：对评测集每道题抽取 13-gram，检查 SFT 数据中是否命中
+2. **embedding 相似度**：对每条 SFT 样本与评测题计算余弦相似度，阈值通常 0.85+ 视为可疑
+3. **精确子串**：对较短评测题（如 GSM8K）直接做 substring 查询
 
 ```python
 # 伪代码：13-gram 污染扫描
@@ -230,7 +212,6 @@ print(f"潜在污染: {len(contaminated)} / {len(sft_data)}")
 
 | 维度 | 要点 |
 | --- | --- |
-| 数据类型 | 通用指令 / 领域 / 对话 / 工具调用四类 |
 | 首选格式 | OpenAI messages，训练时用 `apply_chat_template` 转换 |
 | 掩码损失 | 仅对 assistant token 计算交叉熵 |
 | 去污染 | 训练前必须对评测集做 13-gram 扫描 |

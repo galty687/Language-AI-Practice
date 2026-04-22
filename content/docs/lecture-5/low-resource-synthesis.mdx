@@ -18,23 +18,9 @@ description: "从 Self-Instruct 到混合配方：为数据稀缺语言构建高
 ③ **文化真实性**：约 28% 的知识题在文化上敏感（Global-MMLU），翻译基准隐藏了这一差距
 </Callout>
 
-## 基础合成方法速览
+## 面向低资源的六条路径
 
-全部低资源方法都是下列英语范式的改写或混合。
-
-| 方法 | 代表工作 | 关键思想 | 规模 | 成本 |
-| --- | --- | --- | --- | --- |
-| **Self-Instruct** | Wang et al. ACL 2023 | 175 条人工种子 → GPT-3 迭代扩增 | 52K | &lt;$100 |
-| **Alpaca** | Taori et al. 2023 | `text-davinci-003` 为教师简化批处理 | 52K | &lt;$500 |
-| **Evol-Instruct** | Xu et al. ICLR 2024 | 5 种深化操作 + 1 种广度变异重写种子 | 250K | — |
-| **Persona 驱动** | PersonaHub, Chan/Ge 2024 | 10 亿个人物角色作为条件 | 10亿 | — |
-| **Humpback** | Li et al. ICLR 2024 Oral | **反向翻译**：小种子教 LLM 从网页预测指令 | 502K→41K | — |
-| **Magpie** | Xu et al. ICLR 2025 | **零种子**：只喂聊天模板前缀让模型自回归出 prompt | 400万→30万 | — |
-| **STaR/RFT/ReST** | Zelikman et al. 2022 起 | 可验证正确性当过滤器；**不同推理路径**比样本数更重要 | — | — |
-
-共同点：**合成后过滤**是永久固定环节——Wang 等人自己的审计发现合成对中约 46% 存在问题。
-
-## 面向低资源的五条路径
+低资源 SFT 数据的所有方法，都是[5.3 合成数据](/docs/lecture-5/synthetic-data)中的英语范式（Self-Instruct / Evol-Instruct / MAGPIE / Humpback / PersonaHub）在数据稀缺条件下的**改写或混合**。本节不再复述基础方法，直接讨论六条**针对低资源的专门路径**。
 
 ### 路径 1：基于翻译（最简单、最危险）
 
