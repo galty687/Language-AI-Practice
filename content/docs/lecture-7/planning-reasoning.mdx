@@ -48,8 +48,7 @@ Zhou 等人（ICLR 2023）的 **Least-to-Most Prompting**：让 LLM 把问题分
 
 Xu 等人（2023）提出 **ReWOO**（Reasoning WithOut Observation），对 ReAct 做了一个关键改进：**先一次性生成完整 plan（含所有工具调用），再并行执行工具，最后让 solver 综合答案**。
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     Q[Question] --> P[Planner<br/>LLM]
     P --> Plan["Plan with<br/>#E1 = search(...)<br/>#E2 = calc(#E1)<br/>#E3 = summarize(#E2)"]
     Plan --> W1[Worker: search]
@@ -58,9 +57,7 @@ flowchart LR
     W1 --> S[Solver<br/>LLM]
     W2 --> S
     W3 --> S
-    S --> A[Answer]
-```
-
+    S --> A[Answer]`} />
 相比 ReAct 的 Thought → Action → Observation 循环每步都过一次 LLM，ReWOO **只在开头和结尾用 LLM**，token 消耗减少约 5 倍。代价是：一旦 plan 早期错了，后续纠错困难。
 
 <Callout type="info">
@@ -75,8 +72,7 @@ flowchart LR
 
 Yao 等人（NeurIPS 2023）把 CoT 从"线性链"扩展为"树搜索"。每个节点是一个"thought"（中间推理状态），每个分支是一个可能的下一步。ToT 用 **BFS / DFS + 自评估**来探索：
 
-```mermaid
-flowchart TB
+<Mermaid chart={`flowchart TB
     Root[起点: 4 张扑克牌]
     Root --> B1[10+4=14]
     Root --> B2[10-4=6]
@@ -86,9 +82,7 @@ flowchart TB
     B3 --> C3[40÷? ...]
     C1 --> D1[评分: 2/10]
     C2 --> D2[评分: 9/10 ✓]
-    C3 --> D3[评分: 5/10]
-```
-
+    C3 --> D3[评分: 5/10]`} />
 在 24 点游戏上，标准 CoT 成功率仅 4%，ToT 达到 **74%**。代价是：需要多次 LLM 调用（一次采样多个分支 + 一次评估每个分支）。
 
 ### Graph of Thoughts（GoT）
@@ -107,17 +101,14 @@ Zhou 等人（2023）把 **蒙特卡洛树搜索（MCTS）** 搬进 LLM Agent。
 
 Shinn 等人（NeurIPS 2023）的 **Reflexion** 提出一个绝妙想法：**当 agent 失败时，让它用自然语言总结"教训"并存进 episodic memory；下次重试时把教训加入 prompt**。这相当于把梯度下降替换为语言反馈。
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     Trial1[第1次尝试] -->|失败| R1[Reflector<br/>LLM]
     R1 --> Mem[(Episodic<br/>Memory)]
     Mem --> Trial2[第2次尝试<br/>附带上次教训]
     Trial2 -->|失败| R2[Reflector]
     R2 --> Mem
     Mem --> Trial3[第3次尝试]
-    Trial3 --> Success[成功]
-```
-
+    Trial3 --> Success[成功]`} />
 在 HumanEval 编码任务上，Reflexion 让 GPT-4 的 pass@1 从 80% 提升到 **91%**——不更新任何权重。
 
 ### Self-Refine

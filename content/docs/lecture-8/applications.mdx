@@ -7,8 +7,7 @@ description: "MT-Bench、AlpacaEval、Arena-Hard 等主流基准；翻译、代�
 
 过去三年，基于 LLM-as-Judge 的基准已经从"研究工具"变成"模型发布标配"。下图是主流基准的时间线与关注点：
 
-```mermaid
-flowchart TD
+<Mermaid chart={`flowchart TD
     A[2023] --> B[MT-Bench<br/>多轮对话]
     A --> C[Chatbot Arena<br/>众包对战]
     A --> D[AlpacaEval 1.0<br/>指令跟随]
@@ -18,9 +17,7 @@ flowchart TD
     I[2025] --> J[RM-Bench<br/>风格鲁棒]
     I --> K[JudgeBench<br/>Judge 鲁棒]
     I --> L[M-RewardBench<br/>多语言]
-    I --> M[PPE<br/>RLHF 预测]
-```
-
+    I --> M[PPE<br/>RLHF 预测]`} />
 ### MT-Bench（Zheng et al., NeurIPS 2023）
 
 LLM-as-Judge 的**开山基准**。

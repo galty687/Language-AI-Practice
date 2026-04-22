@@ -10,8 +10,7 @@ description: "SFT 数据质量过滤的信号谱系、实用决策树与多样�
 1. **硬规则（Hard Rules）**：先用不可商量的条件剔除——长度越界、语言错误、格式非法、毒性过阈值；
 2. **软指标（Soft Signals）**：在通过硬规则的样本上，按 Perplexity、多样性、质量评分做**排序 + 截断**。
 
-```mermaid
-graph TD
+<Mermaid chart={`graph TD
 A[候选 SFT 池] --> B{长度/语言/格式硬规则}
 B -- 剔除 --> X[丢弃]
 B -- 通过 --> C{毒性检测}
@@ -20,9 +19,7 @@ C -- 通过 --> D[嵌入向量化]
 D --> E[语义去重 MinHash/Embedding]
 E --> F[Perplexity 打分]
 F --> G[多样性/Judge 综合排序]
-G --> H[Top-K 入库]
-```
-
+G --> H[Top-K 入库]`} />
 ---
 
 ## 一、过滤信号谱系

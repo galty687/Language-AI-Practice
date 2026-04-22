@@ -13,8 +13,7 @@ description: "掌握 Impression / Citation Metric、位置加权词数、引用�
 
 ## 四类评估指标体系
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
   META["GEO 评估指标家族"] --> M1["Impression Metric<br/>(曝光)"]
   META --> M2["Citation Metric<br/>(引用)"]
   META --> M3["Faithfulness<br/>(忠实性)"]
@@ -27,9 +26,7 @@ flowchart LR
   M2 --> M23["引用位次"]
   M3 --> M31["完全支持率"]
   M3 --> M32["事后合理化率"]
-  M4 --> M41["CiteGuard 对齐"]
-```
-
+  M4 --> M41["CiteGuard 对齐"]`} />
 ### 指标 1：Impression Metric（曝光指标，Aggarwal 2024）
 
 Aggarwal 原始论文中提出三种曝光度量：

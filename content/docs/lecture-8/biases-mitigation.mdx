@@ -13,17 +13,14 @@ LLM 裁判**不是公正的评估器**，它是一个**被提示的语言模型*
 
 Zheng et al. (2023) 识别了三大基础偏差（位置、冗长、自偏爱），后续工作又扩展到近十种。本节梳理最重要的五类及其缓解手段。
 
-```mermaid
-flowchart TD
+<Mermaid chart={`flowchart TD
     A[LLM Judge 偏差家族] --> B[位置偏差<br/>Position]
     A --> C[冗长偏差<br/>Verbosity]
     A --> D[自偏爱<br/>Self-Preference]
     A --> E[格式偏差<br/>Format]
     A --> F[美学偏差<br/>Beauty/Style]
     A --> G[其他]
-    G --> H[锚定 / 从众 / 权威 / 谬误忽视]
-```
-
+    G --> H[锚定 / 从众 / 权威 / 谬误忽视]`} />
 ## 位置偏差（Position Bias）
 
 ### 现象
@@ -125,8 +122,7 @@ LLM 偏好**有结构的回答**：项目符号、标题、表格、代码块。
 
 对一个生产级 Judge，应当把偏差缓解当作**流水线**而不是单点修复：
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     A[原始<br/>Judge Prompt] --> B[Rubric<br/>显式约束]
     B --> C[Few-shot<br/>锚定分布]
     C --> D[结构化<br/>输出]
@@ -134,9 +130,7 @@ flowchart LR
     E --> F[Self-Consistency<br/>k 次采样]
     F --> G[Length-Control<br/>回归校正]
     G --> H[人工抽检<br/>2-5% 样本]
-    H --> I[最终分数]
-```
-
+    H --> I[最终分数]`} />
 每个环节都有**约 2-10% 的偏差削减**，叠加起来能把 Judge-人类相关性从 0.5 推到 0.75+。
 
 ## 偏差诊断清单

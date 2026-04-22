@@ -38,17 +38,14 @@ description: "短期 vs 长期记忆；Function Calling；MCP 模型上下文协
 
 Packer 等人（UC Berkeley, 2023）的 **MemGPT** 是最受关注的记忆系统设计。它借鉴操作系统的分层存储：
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     Core[Core Memory<br/>system prompt + persona<br/>≈ CPU 寄存器]
     Main[Main Context<br/>近期对话<br/>≈ RAM]
     Ext[External Store<br/>全部历史 + 知识库<br/>≈ 硬盘]
     Core <--> LLM((LLM))
     Main <--> LLM
     LLM -.->|memory_insert<br/>memory_search| Ext
-    Ext -.->|page in| Main
-```
-
+    Ext -.->|page in| Main`} />
 MemGPT 把 "memory_insert"、"memory_search"、"memory_move" 这些操作**暴露为工具**，让 LLM 自己决定何时把什么搬进/搬出主 context。这个思路后来演化为开源项目 **Letta**。
 
 | 记忆类型 | 容量 | 速度 | 典型内容 |
@@ -113,8 +110,7 @@ Function Calling 解决了"LLM 如何调用工具"，但没解决"工具如何�
 
 2024 年 11 月，Anthropic 推出 **MCP（Model Context Protocol）**，由 David Soria Parra 与 Justin Spahr-Summers 主导设计。MCP 的定位就是 **"AI 的 USB-C"**：**工具提供方只需实现一次 MCP Server，任何 MCP Client（Claude Desktop、Cursor、Continue 等）都能接入**。
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     subgraph Clients[MCP Clients]
       C1[Claude Desktop]
       C2[Cursor]
@@ -135,9 +131,7 @@ flowchart LR
     P <--> S1
     P <--> S2
     P <--> S3
-    P <--> S4
-```
-
+    P <--> S4`} />
 MCP 暴露三类抽象：
 - **Prompts**：预置 prompt 模板（`/summarize`、`/explain-code`）
 - **Resources**：只读数据源（文件、数据库行）

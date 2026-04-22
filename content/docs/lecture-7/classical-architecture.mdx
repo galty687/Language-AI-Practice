@@ -35,16 +35,13 @@ $$
 
 1986 年，Rodney Brooks 在 MIT 提出 **包容式架构**（Subsumption Architecture），它走到另一极端：**完全拒绝内部表征**。Brooks 在名篇 *Intelligence Without Representation*（1991）中主张："世界就是它自己的模型"。包容式架构把 agent 分成若干行为层（避障 → 漫游 → 探索 → 识别），**高层可以抑制（subsume）低层输出**，但每一层都是纯反射式的。
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     S[传感器] --> L1[层0: 避障]
     S --> L2[层1: 漫游]
     S --> L3[层2: 探索]
     L1 -->|抑制| A[执行器]
     L2 -->|被层2抑制| A
-    L3 --> A
-```
-
+    L3 --> A`} />
 Brooks 的类昆虫机器人证明：**复杂智能行为可以从简单反射层的叠加中涌现**。这一思想在今天的 agent 设计中仍然活着——例如 **工具路由层 → 任务规划层 → 目标管理层** 的分层 prompt 设计。
 
 ### BDI：信念-欲望-意图
@@ -86,8 +83,7 @@ BDI 的经典部署是悉尼机场的 **OASIS 空中交通管理系统**，至�
 
 **黑板架构**（Blackboard Architecture）则是把各路知识源围绕一个共享的"黑板"数据结构协同工作的方式。经典案例是 HEARSAY-II 语音理解系统：不同的 knowledge source（声学、音素、语法、语义）并行监听黑板，根据自己的专长往黑板上写结果，直到共识达成。
 
-```mermaid
-flowchart TB
+<Mermaid chart={`flowchart TB
     KS1[声学专家] --> BB[(黑板<br/>Blackboard)]
     KS2[语法专家] --> BB
     KS3[语义专家] --> BB
@@ -96,9 +92,7 @@ flowchart TB
     BB --> KS2
     BB --> KS3
     BB --> KS4
-    Ctrl[控制器] -.-> BB
-```
-
+    Ctrl[控制器] -.-> BB`} />
 <Callout type="info">
 **黑板 = 多 Agent 的共享 memory**。今天 LangGraph 中的 `State` 对象、AutoGen 中的 group chat 消息历史、CrewAI 的 `shared context`，本质上都是黑板的 LLM 版本。
 </Callout>

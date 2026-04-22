@@ -7,8 +7,7 @@ description: "Pointwise / Pairwise / Listwise 三种 Judge 范式，Reference-ba
 
 LLM 裁判的核心设计选择是**每次让裁判看几个候选答案，输出什么结构**。从这个维度出发，业界收敛到三种范式：**单点评分（Pointwise）**、**成对比较（Pairwise）** 与**列表排序（Listwise）**。它们在成本、方差、可解释性上各有取舍。
 
-```mermaid
-flowchart TD
+<Mermaid chart={`flowchart TD
     A[待评估回答] --> B{几个候选同时看?}
     B -->|1 个| C[Pointwise<br/>单点评分]
     B -->|2 个| D[Pairwise<br/>成对比较]
@@ -18,9 +17,7 @@ flowchart TD
     E --> H[输出: 排序或多维评分]
     F --> I[聚合: 均值 / 分布]
     G --> J[聚合: ELO / Bradley-Terry]
-    H --> K[聚合: Kendall / NDCG]
-```
-
+    H --> K[聚合: Kendall / NDCG]`} />
 ### Pointwise：单点评分
 
 给裁判**一个**回答（可选附参考答案），要求在预定义量表上打分。量表可以是：

@@ -7,8 +7,7 @@ description: "从 Aggarwal 九种策略到 GEO-SFE 结构三层模型——每�
 
 GEO 策略研究目前分为**两代**。第一代（Aggarwal et al., KDD 2024）关注**语义 / 内容层**的改写；第二代（Yu et al., 2026；Chen et al., 2025）则转向**结构层**与**生态位**。两代策略正交，通常需要组合使用。
 
-```mermaid
-flowchart TB
+<Mermaid chart={`flowchart TB
   subgraph S1["语义层 (Aggarwal 2024)"]
     A1["权威化重述"]
     A3["补充统计数据"]
@@ -28,9 +27,7 @@ flowchart TB
     C2["第三方权威背书"]
     C3["Schema 标记"]
     C4["语言本地化"]
-  end
-```
-
+  end`} />
 ## 一、语义层策略：Aggarwal 的九种方法
 
 Aggarwal 等人在 GEO-bench（10,000 条查询、9 个来源、覆盖法律 / 商业 / 健康 / 科学 / 事实问答 / 观点等多领域）上系统测试了 9 种改写策略。核心实证结论是：**"添加来源引用 + 加入引语 + 补充统计数据"三者组合，可使位置调整词数指标（position-adjusted word count）提升最多 40%**。

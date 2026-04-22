@@ -40,8 +40,7 @@ description: "掌握 GEO 的学术定义、与 SEO 的三层差异、生成式�
 
 SEO 的杠杆是**结构化信号**（外链图谱、TF-IDF、BM25、PageRank），其数学基础可追溯至 Salton & Buckley (1988)、Brin & Page (1998)。GEO 的杠杆则是**语义与叙述结构**——因为现代生成式引擎建立在 **RAG（Retrieval-Augmented Generation）** 管线上，而 RAG 的第一步是稠密检索器（如 BGE-M3、Contriever）计算**嵌入向量的余弦相似度**，第二步是 LLM 基于上下文生成并"选择引用哪一条"。
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
   Q["用户查询 Q"] --> RET["检索器<br/>(BGE / Contriever)"]
   RET -->|"Top-K 段落"| SYN["LLM 合成器<br/>(GPT-4 / Claude / Qwen)"]
   SYN --> ANS["答案 y + 引用 [S1][S2]"]
@@ -50,9 +49,7 @@ flowchart LR
   SYN -.->|"决定引用哪些"| ANS
 
   style DOC fill:#FDF2F3,stroke:#8C0515
-  style ANS fill:#FEFCFB,stroke:#8C0515
-```
-
+  style ANS fill:#FEFCFB,stroke:#8C0515`} />
 GEO 能操控的杠杆因此必须落在**嵌入空间对齐**（语义、命题表达）和**上下文可抽取性**（清晰的陈述、可直接引用的句子）上，而不是经典 SEO 的反向链接或 H1 优化。
 
 ### 差异 3：博弈结构

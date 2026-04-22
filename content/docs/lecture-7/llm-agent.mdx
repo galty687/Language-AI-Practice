@@ -25,17 +25,14 @@ $$
 
 我们这里把经常与 Memory 并列出现的 **Reflection（反思）** 也单拿出来，得到今天主流的**四要素**视角：
 
-```mermaid
-flowchart TB
+<Mermaid chart={`flowchart TB
     User[用户目标] --> LLM((LLM<br/>大脑))
     LLM <--> Plan[规划<br/>Planning]
     LLM <--> Mem[记忆<br/>Memory]
     LLM <--> Tool[工具<br/>Tools]
     LLM <--> Ref[反思<br/>Reflection]
     Tool --> Env[(外部环境<br/>API / 文件 / 浏览器)]
-    Env --> LLM
-```
-
+    Env --> LLM`} />
 ### 1. 规划（Planning）
 
 **规划**让 agent 把复杂任务拆解为可执行的子步骤。典型方法：

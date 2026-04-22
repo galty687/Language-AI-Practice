@@ -7,14 +7,11 @@ description: "Prompt 工程、rubric 设计、few-shot、chain-of-judges、结�
 
 一个生产可用的 Judge Prompt 不是一句"请打分"能搞定的。它通常由五块组成：
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     A[系统指令<br/>Role + Task] --> B[评分 Rubric<br/>维度与量表]
     B --> C[Few-shot 示例<br/>锚定尺度]
     C --> D[待评估输入<br/>Question + Response]
-    D --> E[输出格式约束<br/>JSON Schema]
-```
-
+    D --> E[输出格式约束<br/>JSON Schema]`} />
 每一块都有独立的设计权衡，下面逐一展开。
 
 ## Rubric 设计：让 Judge 打分可复现
@@ -91,14 +88,11 @@ def parse_judge_output(raw: str) -> TranslationScore | None:
 
 G-Eval 的核心发现是**让 Judge 先写 CoT 再给分**能显著提升与人类的相关性。2025 年 EvalPlanner 与 J1 进一步把"推理"作为一等公民：
 
-```mermaid
-flowchart LR
+<Mermaid chart={`flowchart LR
     A[输入] --> B[第一步: 生成评估计划<br/>我要从哪些角度看?]
     B --> C[第二步: 逐维度分析<br/>针对每个维度给证据]
     C --> D[第三步: 综合打分<br/>基于证据给出分数]
-    D --> E[输出: JSON with rationale]
-```
-
+    D --> E[输出: JSON with rationale]`} />
 对应的 Prompt 片段：
 
 ```text

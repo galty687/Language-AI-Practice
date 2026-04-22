@@ -108,8 +108,7 @@ LangGraph 的优势：**对执行顺序、并行化、错误恢复、状态持�
 
 ## 角色分工的典型模式
 
-```mermaid
-flowchart TB
+<Mermaid chart={`flowchart TB
     subgraph Debate["1. 辩论 (Debate)"]
       D1[Agent A] -.->|argue| D2[Agent B]
       D2 -.->|counter| D1
@@ -130,9 +129,7 @@ flowchart TB
       H0 --> H3[Worker 3]
       H1 -->|report| H0
       H2 -->|report| H0
-    end
-```
-
+    end`} />
 ### Debate（辩论）
 多个 agent 独立给答案，再互相反驳、投票/裁判决出最优。Du 等人（ICML 2024）证明 debate 在数学推理、事实问答上显著优于单 agent CoT，且效果随 agent 数量和辩论轮数单调提升。**适用场景**：需要事实准确性或多视角的任务。
 
