@@ -3,8 +3,14 @@ title: "第6讲：大模型微调"
 description: "动手完成一次 LoRA 微调，理解何时微调、如何微调，以及与 RAG/提示词的取舍"
 ---
 
-<Callout type="warn">
-🚧 本讲内容正在建设中。
+## 微调不是唯一答案
+
+"把模型微调一下"几乎是任何一个业务场景被提出后的第一句回答。但到了真实的工程环境，微调往往不是第一选择，甚至不是第二选择。提示词工程（Prompt Engineering）可以在零成本下解决 60% 的问题；检索增强生成（Retrieval-Augmented Generation, RAG）能处理另外 30% 涉及"私有知识"的场景；剩下约 10% 才是**真正应当通过微调解决**的问题——比如模型的**输出风格**（遵循企业品牌语气）、**领域术语偏好**（医学、法律、金融）、**严格格式遵循**（永远输出合法 JSON）、或者**蒸馏 / 压缩**（让小模型模仿大模型）。
+
+本讲的第一任务，就是帮你**建立"何时不该微调"的判断力**。随后我们走完一个完整的 SFT 流水线——从 chat template 到掩码损失，再到参数高效微调（PEFT）、工具选型、显存估算，最后在单张 A100 上动手完成一次真正的 LoRA 微调。
+
+<Callout type="info">
+**本讲的边界**：本讲聚焦于**监督微调（Supervised Fine-Tuning, SFT）和参数高效微调**两类最常用的方法。偏好对齐（RLHF / DPO / SimPO / ORPO）、推理强化学习（PPO / GRPO / RLVR）等更深入的后训练方法，属于姊妹课程 [大语言模型后训练实践](https://posttrain.gaozhijun.me) 的核心内容——本讲只做范式引入。
 </Callout>
 
 ## 学习目标
@@ -13,8 +19,8 @@ description: "动手完成一次 LoRA 微调，理解何时微调、如何微调
 
 1. **判断** 何时应选择微调——与 Prompt Engineering / RAG / In-context Learning 的取舍
 2. **完成** 一次 SFT：数据准备 → chat template → 损失函数 → 训练循环 → 评估
-3. **理解** 参数高效微调（PEFT）：LoRA / QLoRA / DoRA / Adapter 的公式与显存差异
-4. **使用** 主流工具栈：Hugging Face TRL、LLaMA-Factory、Axolotl
+3. **理解** 参数高效微调（PEFT）：LoRA / QLoRA / DoRA 的公式与显存差异
+4. **使用** 主流工具栈：Hugging Face TRL、LLaMA-Factory、Axolotl、unsloth
 5. **估算** 微调的算力与时间成本，选择合适的 GPU 等级
 6. **衔接** 到 RLHF / DPO / GRPO——详细内容跳转至姊妹课程「大语言模型后训练」
 
@@ -23,23 +29,58 @@ description: "动手完成一次 LoRA 微调，理解何时微调、如何微调
 | 环节 | 时长 | 内容 |
 | --- | --- | --- |
 | 讲授 | ~80 分钟 | 决策 / SFT / PEFT / 工具 / 规模估算 |
-| 上机实验 | ~90 分钟 | LoRA 在单卡 A100 上微调一个 1-4B 模型 |
+| 上机实验 | ~100 分钟 | LoRA 在单卡 A100 上微调 Qwen2.5-1.5B |
 
-## 本讲规划
+## 课程内容
 
-| 子页面 | 内容摘要 | 状态 |
-| --- | --- | --- |
-| `when-to-finetune` | Prompt vs. RAG vs. SFT 的决策树 | 规划中 |
-| `sft` | chat template / masking / 训练循环 | 规划中 |
-| `peft-lora-qlora` | LoRA 公式、QLoRA 量化、显存对比 | 规划中 |
-| `tooling` | TRL / LLaMA-Factory / Axolotl 对比与选型 | 规划中 |
-| `scaling` | 显存估算、数据量与 epoch 选择 | 规划中 |
-| `lab` | LoRA 微调一个领域助手 | 规划中 |
+<Cards>
+  <Card title="6.1 何时微调（决策树）" href="/docs/lecture-6/when-to-finetune">
+    Prompt vs. RAG vs. SFT 的工程决策；成本对比表；微调能改什么、不能改什么
+  </Card>
+  <Card title="6.2 监督微调（SFT）" href="/docs/lecture-6/sft">
+    完整流水线：加载 → chat template → tokenize + masking → DataCollator → Trainer → 监控
+  </Card>
+  <Card title="6.3 LoRA 与 QLoRA" href="/docs/lecture-6/peft-lora-qlora">
+    LoRA 公式、秩 / alpha / 目标层、QLoRA（NF4 + paged optimizers）、DoRA 简介、显存对比
+  </Card>
+  <Card title="6.4 工具选型" href="/docs/lecture-6/tooling">
+    TRL / LLaMA-Factory / Axolotl / unsloth——按场景选型，避免工具盲区
+  </Card>
+  <Card title="6.5 规模与显存" href="/docs/lecture-6/scaling">
+    显存估算公式、数据量与 epoch 建议、batch size + grad accum、多卡简介
+  </Card>
+  <Card title="上机实验" href="/docs/lecture-6/lab">
+    单卡 A100-40G 上用 LLaMA-Factory / TRL 对 Qwen2.5-1.5B 做 LoRA 微调
+  </Card>
+</Cards>
+
+## 本讲在全课程中的位置
+
+<Mermaid chart={`graph LR
+  D["第5讲 数据工程<br/>(准备 SFT 数据)"] --> F["第6讲 大模型微调<br/>(SFT + LoRA)"]
+  F --> A["第7讲 Agent"]
+  F -.->|"深入"| P["姊妹课程:<br/>大语言模型后训练<br/>(DPO / GRPO / RL)"]
+  style F fill:#FDF2F3,stroke:#8C0515,stroke-width:2px
+  style P fill:#F5F5F5,stroke:#999,stroke-dasharray: 5 5`} />
+
+第 5 讲教你"**做出好的 SFT 数据**"，本讲教你"**用这些数据正确地微调**"。如果你的目标是让模型在**偏好对齐**或**可验证奖励的推理任务**上进一步提升，请继续跳转到姊妹课程。
 
 ## 进阶方向
 
-偏好对齐（DPO/SimPO/KTO/ORPO）与推理强化学习（PPO/GRPO/RLVR）属于姊妹课程「[大语言模型后训练实践](https://posttrain.gaozhijun.me)」的核心——本讲仅做范式引入与决策场景介绍。
+偏好对齐（DPO / SimPO / KTO / ORPO）与推理强化学习（PPO / GRPO / RLVR）属于姊妹课程 [大语言模型后训练实践](https://posttrain.gaozhijun.me) 的核心。那门课在本讲结束的位置继续深入：
+
+- **完整后训练流水线**：SFT → Reward Model / 偏好数据 → DPO / GRPO
+- **Tülu 3 / Qwen3 / DeepSeek-R1** 等工业级后训练方案的拆解
+- **LLM-as-Judge 在后训练中的角色**（与本课第 8 讲呼应）
+
+## 参考材料
+
+- Hu et al. (2021). *LoRA: Low-Rank Adaptation of Large Language Models*. [arXiv:2106.09685](https://arxiv.org/abs/2106.09685)
+- Dettmers et al. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. [arXiv:2305.14314](https://arxiv.org/abs/2305.14314)
+- Zhou et al. (2023). *LIMA: Less Is More for Alignment*. [arXiv:2305.11206](https://arxiv.org/abs/2305.11206)
+- Hugging Face TRL 文档：[huggingface.co/docs/trl](https://huggingface.co/docs/trl)
+- LLaMA-Factory 文档：[llamafactory.readthedocs.io](https://llamafactory.readthedocs.io)
 
 ## 关键词
 
-`SFT` · `LoRA` · `QLoRA` · `TRL` · `LLaMA-Factory` · `PEFT` · `Chat Template` · `Masking`
+`SFT` · `LoRA` · `QLoRA` · `TRL` · `LLaMA-Factory` · `Axolotl` · `unsloth` · `PEFT` · `Chat Template` · `Masked Loss` · `Gradient Checkpointing`

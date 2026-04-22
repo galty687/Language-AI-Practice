@@ -3,44 +3,58 @@ title: "第5讲：数据工程"
 description: "为大模型准备数据——从术语抽取到合成扩增再到质量控制"
 ---
 
-<Callout type="warn">
-🚧 本讲内容正在建设中。
-</Callout>
+## 引言：被低估的核心能力
+
+在大模型时代，"数据工程"（Data Engineering）常常被视作训练流程中枯燥的"前处理"环节，但它恰恰是最被低估、也最能决定最终模型质量的能力。Tülu 3、LIMA、MAGPIE 等代表性工作反复证明：**模型能力的天花板，往往不是由算法或参数量决定，而是由训练数据的质量、多样性与结构决定**。在指令微调（SFT）阶段，1,000 条精选的高质量样本，足以超越 50,000 条噪声样本训练出的模型（Zhou et al., 2023）；而在低资源语言场景中，CIDAR 以 1 万条本地化样本击败了规模大 30 倍的翻译数据（Alyafeai et al., 2024）。
+
+因此，**做数据不是"洗数据"，而是一条完整的工程管线**：它涵盖领域语料抽取、术语构建、指令合成、格式规范、质量过滤、去污染、评估与迭代。掌握这套能力，意味着你能够为任何垂直领域（法律、医疗、学术、翻译记忆）定制出一支"合身"的模型。本讲将带你系统走完这条管线。
 
 ## 学习目标
 
 完成本讲后，你将能够：
 
 1. **建立** 为 LLM 做数据的全景视角：预训练语料 vs. SFT 指令 vs. 偏好对 vs. 评估集
-2. **使用** 统计/神经方法从领域文档中抽取术语（含低资源场景）
-3. **设计** 可复用的 SFT 数据格式（ShareGPT / Alpaca / OpenAI Instruction format）
-4. **运用** 质量过滤技术：Perplexity filter、语义去重、毒性检测
-5. **合成** 高质量指令数据：Self-Instruct、Evol-Instruct、MAGPIE
-6. **独立交付** 一个小规模 SFT 数据集并配文档化的构建流程
+2. **使用** 统计/规则/神经/低资源方法从领域文档中抽取术语
+3. **设计** 可复用的 SFT 数据格式（ShareGPT / Alpaca / OpenAI messages / ChatML）与掩码损失
+4. **运用** 质量过滤技术：Perplexity filter、语义去重、毒性检测、多样性指标
+5. **合成** 高质量指令数据：Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven
+6. **独立交付** 一个 500-1000 条规模的小型领域 SFT 数据集并配文档化的构建流程
 
 ## 学时分配
 
 | 环节 | 时长 | 内容 |
 | --- | --- | --- |
-| 讲授 | ~80 分钟 | 术语抽取 / SFT 数据 / 质量过滤 / 合成数据 |
+| 讲授 | ~80 分钟 | 术语抽取 / SFT 数据规范 / 质量过滤 / 合成数据 |
 | 上机实验 | ~80 分钟 | 构建 500-1000 条的领域 SFT 数据集 |
 
-## 本讲规划
+## 课程内容
 
-| 子页面 | 内容摘要 | 状态 |
-| --- | --- | --- |
-| `terminology-extraction` | TF-IDF、C-value、神经抽取、低资源场景 | 规划中 |
-| `sft-data-preparation` | 格式规范、chat template、masking | 规划中 |
-| `quality-filtering` | Perplexity、去重、毒性、长度分布 | 规划中 |
-| `synthetic-data` | Self-Instruct / Evol-Instruct / MAGPIE | 规划中 |
-| `lab` | 构建小规模领域 SFT 数据集 | 规划中 |
+<Cards>
+  <Card title="5.1 术语抽取" href="/docs/lecture-5/terminology-extraction">
+    方法谱系：TF-IDF、C-value/NC-value、POS pattern、BERT-NER 微调、GPT Prompt；低资源跨语言映射
+  </Card>
+  <Card title="5.2 SFT 数据准备" href="/docs/lecture-5/sft-data-preparation">
+    数据类型谱系：通用指令 / 领域 / 对话 / 工具调用；Alpaca、ShareGPT、OpenAI messages、ChatML 格式规范；数据去污染
+  </Card>
+  <Card title="5.3 质量过滤" href="/docs/lecture-5/quality-filtering">
+    Perplexity filter、n-gram 覆盖、嵌入语义去重、毒性检测、多样性指标；过滤决策树
+  </Card>
+  <Card title="5.4 合成数据" href="/docs/lecture-5/synthetic-data">
+    Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven；Judge filtering 与合成数据风险
+  </Card>
+  <Card title="上机实验" href="/docs/lecture-5/lab">
+    构建 500-1000 条中文领域 SFT 数据集，覆盖生成、过滤、格式化、评估全流程
+  </Card>
+</Cards>
 
 ## 参考材料
 
-- 课程内部材料：`low_resource_sft_translation_cn.md`（将作为"低资源术语抽取 + SFT 数据扩增"案例）
-- *Self-Instruct*（Wang et al., 2022）
-- *MAGPIE: Alignment Data Synthesis from Scratch*（Xu et al., 2024）
+- 课程内部材料：`low_resource_sft_translation_cn.md`（"低资源术语抽取 + SFT 数据扩增"案例）
+- *Self-Instruct*（Wang et al., ACL 2023）
+- *MAGPIE: Alignment Data Synthesis from Scratch*（Xu et al., ICLR 2025）
+- *LIMA: Less Is More for Alignment*（Zhou et al., NeurIPS 2023）
+- *Evol-Instruct / WizardLM*（Xu et al., ICLR 2024）
 
 ## 关键词
 
-`Terminology Extraction` · `SFT Data` · `ShareGPT Format` · `Self-Instruct` · `MAGPIE` · `Data Filtering`
+`Terminology Extraction` · `SFT Data` · `ShareGPT Format` · `ChatML` · `Self-Instruct` · `MAGPIE` · `Perplexity Filter` · `Semantic Deduplication` · `Data Contamination` · `Diversity Score`

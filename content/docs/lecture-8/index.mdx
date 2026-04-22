@@ -3,44 +3,53 @@ title: "第8讲：LLM as Judge"
 description: "用 LLM 作为评估器——方法、偏差、可靠性，以及为自家系统搭 Judge 基线"
 ---
 
-<Callout type="warn">
-🚧 本讲内容正在建设中。源材料基础已就绪（LLM-as-Judge 综述），将被拆分改写为多个 MDX 子页面。
-</Callout>
+## 为什么要用 LLM 当裁判
+
+评估大语言模型的输出已成为 NLP 领域最难的工程问题之一。一方面，BLEU、ROUGE、BERTScore 这类基于表层匹配的指标在开放式生成、对话、代码、推理等任务上几乎完全失灵；另一方面，**人工评估**虽精细却成本高、周期长、难以规模化——每迭代一版模型就重新众包打分，既贵又慢。**LLM-as-a-Judge**（大模型即裁判）范式正是在这条鸿沟中生长出来的折中方案：用一个能力足够强的 LLM（如 GPT-4、Claude、Qwen3-Max）去评判另一个模型的输出。Zheng 等人（NeurIPS 2023）在 MT-Bench 上的开创性工作表明，GPT-4 裁判与人类偏好的一致率可以**超过 80%**，与人类标注者之间的一致率相当。自此，LLM-as-Judge 从"边角应急工具"跃升为模型开发生命周期中的**基础设施**——用于 RLHF 偏好采集、RAG 答案质量监控、线上 A/B 对比、排行榜维护（MT-Bench、AlpacaEval、Arena-Hard）。
+
+但 Judge 范式并不是万能灵药。它继承了 LLM 本身的所有弱点：**位置偏差**（偏好首项）、**冗长偏差**（长即好）、**自偏爱**（偏袒同家族模型）、**格式偏差**（偏好项目符号与标题）、以及**偏好泄露**（训练-评估循环污染）。更糟的是，Judge 在高风险场景（安全、医疗、法律）中可能被对抗样本操纵。因此，**会用 Judge** 和 **会搭 Judge** 是两件不同的事：前者是把一个 prompt 调通就能跑，后者需要理解范式选择、rubric 设计、结构化输出、偏差诊断、与人类标注的相关性分析。本讲把这条链路拆开讲清楚。
 
 ## 学习目标
 
 完成本讲后，你将能够：
 
 1. **理解** LLM-as-Judge 的动机：自动化、可扩展、与人类偏好相关但更便宜
-2. **区分** 单点评分（pointwise）、成对比较（pairwise）、列表排序（listwise）三类 Judge 范式
-3. **识别** Judge 的典型偏差：位置偏差、冗长偏差、自偏爱、格式偏差，并掌握缓解手段
-4. **设计** 一个可重复的 Judge 评估基线，包含 rubric、few-shot、一致性校验
-5. **独立交付** 为某一任务族（翻译/摘要/代码审阅）搭建 Judge 基线
+2. **区分** 单点评分（pointwise）、成对比较（pairwise）、列表排序（listwise）三类 Judge 范式，判断何时用哪一种
+3. **设计** Judge 的 Prompt：包含 rubric、few-shot 示例、结构化输出、chain-of-judges
+4. **识别** Judge 的典型偏差：位置偏差、冗长偏差、自偏爱、格式偏差，并掌握缓解手段
+5. **对齐** Judge 与人类偏好：使用 Pearson/Spearman/Kendall 相关系数衡量
+6. **独立交付** 为某一任务族（翻译/摘要/代码审阅）搭建可复用的 Judge 基线
 
 ## 学时分配
 
 | 环节 | 时长 | 内容 |
 | --- | --- | --- |
 | 讲授 | ~60 分钟 | 范式 / 技术 / 偏差 / 应用 |
-| 上机实验 | ~70 分钟 | 自定义 Judge 并校准 |
+| 上机实验 | ~70 分钟 | 为中英翻译任务搭 Judge 基线并与人工对齐 |
 
-## 本讲规划
+## 课程内容
 
-| 子页面 | 内容摘要 | 状态 |
-| --- | --- | --- |
-| `paradigm` | pointwise / pairwise / listwise | 规划中 |
-| `techniques` | Reference-based / reference-free、rubric 设计 | 规划中 |
-| `biases-mitigation` | 偏差类型 + 缓解方案（position swap、chain-of-judges） | 规划中 |
-| `applications` | MT-Bench、AlpacaEval、工业案例 | 规划中 |
-| `lab` | 为垂直任务构建 Judge 基线 | 规划中 |
-| `references` | 综述与主要论文 | 规划中 |
-
-## 参考材料
-
-- 课程内部材料：`LLM_as_Judge_文献综述.md`
-- *Judging LLM-as-a-Judge with MT-Bench*（Zheng et al., 2023）
-- *Prometheus 2*（Kim et al., 2024）
+<Cards>
+  <Card title="8.1 评估范式" href="/docs/lecture-8/paradigm">
+    Pointwise / Pairwise / Listwise；Reference-based vs. Reference-free；如何根据任务选型
+  </Card>
+  <Card title="8.2 Judge 技术" href="/docs/lecture-8/techniques">
+    Rubric 设计、few-shot、chain-of-judges、结构化输出、自一致性、Judge 集成
+  </Card>
+  <Card title="8.3 偏差与缓解" href="/docs/lecture-8/biases-mitigation">
+    位置偏差、冗长偏差、自偏爱、格式偏差；swap、normalize、reference-based、专门训练
+  </Card>
+  <Card title="8.4 基准与应用" href="/docs/lecture-8/applications">
+    MT-Bench、AlpacaEval、Arena-Hard、工业案例；Judge 与人工评估的相关性分析
+  </Card>
+  <Card title="上机实验" href="/docs/lecture-8/lab">
+    为中英翻译任务搭 Judge 基线：rubric → prompt → 200 对评测 → 偏差校正 → 人工对齐
+  </Card>
+  <Card title="参考文献" href="/docs/lecture-8/references">
+    MT-Bench、Prometheus 2、JudgeLM、PandaLM、AlpacaEval 等核心论文
+  </Card>
+</Cards>
 
 ## 关键词
 
-`LLM-as-Judge` · `Pointwise` · `Pairwise` · `Position Bias` · `Verbosity Bias` · `MT-Bench` · `Prometheus`
+`LLM-as-Judge` · `Pointwise` · `Pairwise` · `Listwise` · `Rubric` · `Position Bias` · `Verbosity Bias` · `Self-Preference` · `MT-Bench` · `AlpacaEval` · `Arena-Hard` · `Prometheus` · `JudgeLM`

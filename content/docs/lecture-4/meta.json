@@ -1,4 +1,4 @@
 {
   "title": "第4讲：RAG",
-  "pages": ["index"]
+  "pages": ["index", "retrieval-basics", "indexing-chunking", "generation-strategies", "evaluation", "advanced-variants", "lab-pku-handbook", "references"]
 }

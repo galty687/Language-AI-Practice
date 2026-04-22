@@ -1,4 +1,4 @@
 {
   "title": "第3讲：提示词",
-  "pages": ["index"]
+  "pages": ["index", "zero-few-shot", "chain-of-thought", "tree-of-thoughts", "dspy", "textgrad", "lab", "references"]
 }

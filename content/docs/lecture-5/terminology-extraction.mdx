@@ -1,0 +1,189 @@
+---
+title: "5.1 术语抽取"
+description: "从领域文档中自动识别术语：统计、规则、神经与低资源方法谱系"
+---
+
+## 为什么先做术语抽取
+
+在构建垂直领域模型之前，**术语抽取**（Terminology Extraction, TE）通常是第一步——它输出的不是最终答案，而是一份"领域词表"，用来支撑后续的翻译记忆（Translation Memory, TM）、本地化（Localization）、数据增强、检索索引和 SFT 生成。一份高质量的术语表，可以让后续合成 prompt 时以这些术语为种子，从而大幅降低 GPT-4 在垂直领域里的"同义词漂移"与"译名混乱"问题。
+
+可以把术语抽取的作用类比为：**术语表之于垂直领域模型，正如 BPE 词表之于通用模型**——它决定了模型"认识"这个领域的哪些基本单元。
+
+## 方法谱系总览
+
+```mermaid
+graph TD
+A[术语抽取方法] --> B[统计方法]
+A --> C[规则方法]
+A --> D[神经方法]
+A --> E[低资源方法]
+
+B --> B1[TF-IDF]
+B --> B2[C-value]
+B --> B3[NC-value]
+
+C --> C1[POS Pattern]
+C --> C2[正则模板]
+
+D --> D1[BERT-NER 微调]
+D --> D2[GPT Prompt]
+
+E --> E1[跨语言映射]
+E --> E2[半监督自训练]
+```
+
+---
+
+## 一、统计方法
+
+### 1.1 TF-IDF：最朴素的基线
+
+对候选 n-gram $w$，计算其在文档 $d$ 中的词频与逆文档频率：
+
+$$
+\text{TF-IDF}(w, d, D) = \text{tf}(w, d) \cdot \log \frac{|D|}{|\{d' \in D : w \in d'\}|}
+$$
+
+TF-IDF 能识别"在本领域高频但在通用语料低频"的短语，适合做快速粗筛，但它**只能看到单字/词**，对多词术语（Multi-Word Term, MWT）无力。
+
+### 1.2 C-value：专为多词术语设计
+
+Frantzi 等（2000）提出的 C-value，核心思想是"**长术语嵌套在更长术语里时应该被惩罚**"：
+
+$$
+\text{C-value}(a) = \log_2 |a| \cdot \left( f(a) - \frac{1}{|T_a|} \sum_{b \in T_a} f(b) \right)
+$$
+
+其中 $|a|$ 为候选短语的词数，$f(a)$ 为其频率，$T_a$ 是所有包含 $a$ 的更长候选集合。短语越长、独立出现频率越高（非嵌套频率占比越大），C-value 越高。
+
+### 1.3 NC-value：加入上下文信号
+
+NC-value 进一步引入"术语常与某些上下文词共现"的假设，对 C-value 做加权：
+
+$$
+\text{NC-value}(a) = 0.8 \cdot \text{C-value}(a) + 0.2 \cdot \sum_{b \in C_a} f_a(b) \cdot w(b)
+$$
+
+其中 $C_a$ 是 $a$ 的上下文词集合，$w(b)$ 是上下文词 $b$ 作为"术语邻居"的权重（先验地从标注术语周围统计得到）。
+
+<Callout type="info">
+**经验法则**：在中等规模语料（10K-100K 文档）上，C-value / NC-value 在医疗、法律、专利等领域的召回率通常能做到 0.7-0.85，是一个非常稳健的无监督基线。
+</Callout>
+
+---
+
+## 二、规则方法
+
+### 2.1 POS Pattern
+
+英文中大多数术语符合某些固定的 Part-of-Speech（词性）模式，经典模板如：
+
+| 模式 | 示例 |
+| --- | --- |
+| `(ADJ|N)+ N` | "deep learning", "convolutional neural network" |
+| `N of N` | "bag of words", "state of the art" |
+| `ADJ N N` | "recurrent neural network" |
+
+中文因缺乏形态变化，通常结合"名词 + 的 + 名词"和"**停用词边界**"来定义候选短语边界。规则方法**精确率高但召回率差**，适合做种子生成。
+
+### 2.2 实用示例（Python）
+
+```python
+import spacy
+nlp = spacy.load("en_core_web_sm")
+
+def extract_candidates(text):
+    doc = nlp(text)
+    candidates = []
+    for chunk in doc.noun_chunks:
+        # 过滤长度与停用词
+        if 2 <= len(chunk) <= 5 and not chunk.root.is_stop:
+            candidates.append(chunk.text.lower())
+    return candidates
+```
+
+---
+
+## 三、神经方法
+
+### 3.1 BERT-based NER 微调
+
+将术语抽取建模为 **BIO 序列标注任务**，在标注好的领域语料上微调 BERT：
+
+```text
+Token:   The   convolutional  neural  network   achieved  state  of  the  art
+Label:    O          B-TERM      I-TERM  I-TERM      O      B-TERM I-TERM I-TERM I-TERM
+```
+
+这种方法在有标注数据的场景下 F1 通常 0.85+，但需要上千到上万条标注样本。
+
+### 3.2 GPT Prompt：零样本术语抽取
+
+现代做法是直接让 GPT-4 做零样本抽取，prompt 模板示意：
+
+```text
+你是某领域术语抽取专家。请从下列文本中抽取所有专业术语（Multi-Word Term），
+并以 JSON 数组返回。每个术语需包含：
+- term: 术语原文
+- type: 概念 / 实体 / 方法 / 度量 之一
+- evidence: 原文中的证据片段
+
+文本：
+{input}
+```
+
+<Callout type="warn">
+**陷阱**：GPT-4 在中文垂直领域（尤其是法律、医学）的术语抽取容易出现"通顺化"——把专业术语改写为日常词。建议加一条约束 "如果原文用了专业表达，请严格保留原文形式，不要改写"。
+</Callout>
+
+---
+
+## 四、低资源场景
+
+当目标领域是低资源语言（藏语、维吾尔语、蒙古语等）时，上述英文/中文成熟流水线大多失效。课程材料 `low_resource_sft_translation_cn.md` 总结了三条主流路径：
+
+### 4.1 跨语言映射
+
+借助高资源枢纽语言（英文、汉语）已有的术语表，通过**平行语料对齐**（如 IndicTrans2、NLLB、fast-align）把术语投射到目标语言。Banzhida（Pan et al., 2025）在藏语上就采用了"汉语术语 + 平行模板 → 藏语译名"的路线。
+
+### 4.2 半监督自训练
+
+1. 用少量种子术语（几百条）训练初始 BERT-NER；
+2. 在大规模无标注语料上预测，高置信度样本自动标注；
+3. 将这些伪标签加入训练集迭代，直到收敛。
+
+这种方案在 AfriBERTa、MasakhaNER 系列上被反复证明有效。
+
+### 4.3 以本族语语料扎根
+
+MURI（TACL 2025）提出的 **Multilingual Reverse Instructions** 思路同样适用于术语抽取：不翻译英文术语表，而是**直接在本族语文本上让模型生成"这是一个术语吗？为什么？"**，让模型学习目标语言自身的术语边界，而不是英文的边界投射。
+
+<Callout type="info">
+**案例**：TIBSTC-CoT（2025）使用 Claude-3.5-Sonnet 对藏语宗教文本进行零样本术语抽取，结合本族语审校者筛选，得到 1.2 万条术语对，随后直接用于 SFT 数据合成的"种子词"。这是"**扎根于本族语语料**"的典型实践。
+</Callout>
+
+---
+
+## 五、评估
+
+术语抽取质量的评估围绕三类指标：
+
+| 指标 | 说明 |
+| --- | --- |
+| **Precision** | 抽出的术语中，真正是术语的比例 |
+| **Recall** | 语料中所有术语，被抽出来的比例 |
+| **F1** | 精确率与召回率的调和平均 |
+| **Novelty** | 相对于已有词典，新词的占比（衡量增量价值） |
+| **Coverage** | 对下游任务（翻译记忆命中率、SFT 种子覆盖率）的提升 |
+
+评估时应避免只看 P/R，要结合下游**翻译记忆命中率**、**领域 SFT 生成多样性**这些"端到端"指标。
+
+## 本节小结
+
+| 方法 | 代表 | 优势 | 局限 |
+| --- | --- | --- | --- |
+| 统计 | TF-IDF、C-value、NC-value | 无需标注，快速 | 对单字词、低频长尾差 |
+| 规则 | POS pattern、正则 | 精确率高 | 召回率低、迁移差 |
+| 神经 | BERT-NER 微调 | F1 高 | 需要标注数据 |
+| LLM Prompt | GPT-4 零样本 | 灵活、支持解释 | 成本、"通顺化"偏置 |
+| 低资源 | 跨语言映射、MURI | 摆脱英语中心 | 依赖平行语料或本族语者 |

@@ -1,4 +1,4 @@
 {
   "title": "第1讲：经典 NLP 任务",
-  "pages": ["index"]
+  "pages": ["index", "text-representation", "tokenization", "classification", "sequence-labeling", "generation", "evaluation", "lab"]
 }

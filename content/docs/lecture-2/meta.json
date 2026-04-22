@@ -1,4 +1,4 @@
 {
   "title": "第2讲：Transformer",
-  "pages": ["index"]
+  "pages": ["index", "motivation", "self-attention", "multi-head", "positional-encoding", "architectures", "pretraining-paradigms", "lab"]
 }

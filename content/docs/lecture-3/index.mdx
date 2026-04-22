@@ -3,46 +3,64 @@ title: "第3讲：提示词"
 description: "从 Zero/Few-shot 到 CoT、ToT、DSPy、TextGrad——把 prompt 作为可优化的一等公民"
 ---
 
-<Callout type="warn">
-🚧 本讲内容正在建设中。源材料基础已就绪（prompt-engineering 综述 + DSPy/TextGrad 论文译本），将被拆分改写为多个 MDX 子页面。
-</Callout>
+## 从"写 prompt"到"编译 pipeline"
+
+本讲的主线是**提示工程（Prompt Engineering）的范式迁移**：从 2020 年 GPT-3 开启的手工少样本提示，到 2022 年链式思维（Chain-of-Thought, CoT）解锁推理能力，再到 2023–2025 年 DSPy、TextGrad 等框架把 prompt 当作可编译、可优化的程序组件。这条主线既是工程实践的演进，也是我们理解大语言模型（Large Language Model, LLM）行为的窗口。
+
+一个实用的判断标准是：**如果你还在手搓 prompt 字符串，就像在手动调分类器的权重**。当流水线只有一两步时手工可行；一旦涉及多模块协同（Retrieval → Reason → Tool Call → Synthesize），手工维护几乎必然崩溃。DSPy 和 TextGrad 给出的答案是——引入"编译器"与"文本梯度（Textual Gradient）"，让 prompt 的迭代自动化。
 
 ## 学习目标
 
 完成本讲后，你将能够：
 
-1. **区分** Zero-shot / Few-shot / Instruction-following 的基本范式差异
-2. **掌握** Chain-of-Thought (CoT) 与 Tree of Thoughts (ToT) 的触发条件与适用任务
-3. **理解** DSPy 把 prompt 作为"可编译程序"的设计哲学，并能用 Predict / ChainOfThought / ReAct 写一个 pipeline
-4. **理解** TextGrad 如何把"文本反馈"当作梯度来优化 prompt
-5. **判断** 何时应当升级到 RAG 或微调，而不是继续 prompt
+1. **区分** Zero-shot / Few-shot / Instruction-following 的基本范式，并解释示例选择与顺序敏感性
+2. **掌握** CoT、Self-Consistency、Program-of-Thoughts（PoT）的触发条件与失效模式
+3. **理解** Tree of Thoughts（ToT）与 Graph of Thoughts（GoT）中的"评估器 + 搜索"结构
+4. **运用** DSPy 的 Signature / Module / Teleprompter 三层抽象搭建可编译 pipeline
+5. **理解** TextGrad 如何通过自然语言反馈作为"梯度"反向传播来优化任意变量
+6. **判断** 何时应当升级到 RAG 或微调，而不是继续在 prompt 层打补丁
 
 ## 学时分配
 
 | 环节 | 时长 | 内容 |
 | --- | --- | --- |
 | 讲授 | ~80 分钟 | 基础范式 / CoT / ToT / DSPy / TextGrad |
-| 上机实验 | ~60 分钟 | 用 DSPy 在一个小任务上对比手写 prompt 与自动编译 |
+| 上机实验 | ~60 分钟 | 用 DSPy 在中文任务上对比手写 prompt 与 `BootstrapFewShot` 编译 |
 
 ## 本讲规划
 
-| 子页面 | 内容摘要 | 状态 |
-| --- | --- | --- |
-| `zero-few-shot` | 零样本与少样本；格式/示例选择 | 规划中 |
-| `chain-of-thought` | CoT、Self-Consistency、PoT | 规划中 |
-| `tree-of-thoughts` | ToT、Graph of Thoughts | 规划中 |
-| `dspy` | Signature / Module / Compiler / Optimizer | 规划中 |
-| `textgrad` | Textual Gradient、优化循环 | 规划中 |
-| `lab` | DSPy 在中文任务上的 pipeline | 规划中 |
-| `references` | 综述原文 + 推荐论文清单 | 规划中 |
+<Cards>
+  <Card title="3.1 Zero-shot 与 Few-shot" href="/docs/lecture-3/zero-few-shot">
+    指令跟随、示例选择、顺序敏感性、格式化对性能的影响
+  </Card>
+  <Card title="3.2 Chain-of-Thought" href="/docs/lecture-3/chain-of-thought">
+    CoT、Zero-shot CoT、Self-Consistency、Program-of-Thoughts，以及 CoT 何时失效
+  </Card>
+  <Card title="3.3 Tree of Thoughts" href="/docs/lecture-3/tree-of-thoughts">
+    ToT 与 Graph of Thoughts；评估器 + 搜索（DFS/BFS/MCTS）；成本-收益权衡
+  </Card>
+  <Card title="3.4 DSPy：把 prompt 当程序" href="/docs/lecture-3/dspy">
+    Signature / Module / Predict / ChainOfThought / ReAct；Compiler 与 BootstrapFewShot / MIPRO
+  </Card>
+  <Card title="3.5 TextGrad：文本梯度" href="/docs/lecture-3/textgrad">
+    Textual Gradient 的数学直觉；LLM 作为反馈源；与 DSPy 的对比
+  </Card>
+  <Card title="上机实验" href="/docs/lecture-3/lab">
+    DSPy 在中文分类/QA 任务上的 pipeline：手写 vs. 自动编译
+  </Card>
+  <Card title="参考材料" href="/docs/lecture-3/references">
+    按主题分组的核心论文与内部译本
+  </Card>
+</Cards>
 
 ## 参考材料
 
-- 课程内部材料：`prompt-engineering-literature-review-zh.md`（综述）
-- 课程内部材料：DSPy 论文中文翻译（Khattab 2023）
-- 课程内部材料：TextGrad 论文中文翻译
-- 综述外延阅读：*Chain-of-Thought Prompting Elicits Reasoning*（Wei et al., 2022）
+- 课程内部综述：`prompt-engineering-literature-review-zh.md`
+- 课程内部译本：`DSPy论文中文翻译_Khattab2023.md`
+- 课程内部译本：`TextGrad论文中文翻译.md`
+- 外延阅读：Wei et al.（2022）*Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*
+- 外延阅读：Yao et al.（2023）*Tree of Thoughts: Deliberate Problem Solving with Large Language Models*
 
 ## 关键词
 
-`Zero-shot` · `Few-shot` · `CoT` · `Self-Consistency` · `Tree of Thoughts` · `DSPy` · `TextGrad`
+`Zero-shot` · `Few-shot` · `Instruction Following` · `CoT` · `Self-Consistency` · `PoT` · `Tree of Thoughts` · `Graph of Thoughts` · `DSPy` · `Signature` · `Teleprompter` · `TextGrad` · `Textual Gradient`

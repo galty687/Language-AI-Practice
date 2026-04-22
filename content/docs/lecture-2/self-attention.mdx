@@ -1,0 +1,191 @@
+---
+title: "2.2 Self-Attention"
+description: "Scaled Dot-Product Attention 的公式推导、矩阵视角、√dₖ 缩放的必要性，以及一个逐步展开的数值例子"
+---
+
+## 从 Query-Key-Value 看 Attention
+
+Self-Attention 的核心是把每个 token 同时扮演三个角色：
+
+- **Query（Q）**——"我想找什么样的信息？"
+- **Key（K）**——"我身上有什么样的信息？"
+- **Value（V）**——"如果你找到我，我实际能贡献什么？"
+
+这和**数据库检索**（或者字典查找）的类比非常贴切：Query 是查询词，Key 是索引，Value 是真实内容；只不过在 Attention 中，匹配不是硬匹配，而是**连续的、可导的**"软匹配"。
+
+对一个输入序列 $X \in \mathbb{R}^{n \times d_{\text{model}}}$（$n$ 为序列长度，$d_{\text{model}}$ 为隐维度），用三组投影矩阵得到：
+
+$$
+Q = X W^Q, \quad K = X W^K, \quad V = X W^V
+$$
+
+其中 $W^Q, W^K \in \mathbb{R}^{d_{\text{model}} \times d_k}$，$W^V \in \mathbb{R}^{d_{\text{model}} \times d_v}$。通常取 $d_k = d_v = d_{\text{model}} / h$（$h$ 为头数，见下节）。
+
+## Scaled Dot-Product Attention 公式
+
+Vaswani 等人给出的核心公式是：
+
+$$
+\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right) V
+$$
+
+这个公式可以拆成四步：
+
+<Steps>
+<Step>
+### 计算相似度分数
+
+$QK^\top \in \mathbb{R}^{n \times n}$。第 $(i, j)$ 个元素是 Query $q_i$ 与 Key $k_j$ 的点积，反映 token $i$ 对 token $j$ 的关注度（未归一化）。
+</Step>
+
+<Step>
+### 缩放（Scale）
+
+除以 $\sqrt{d_k}$。为什么要除这个数？稍后专门讲。
+</Step>
+
+<Step>
+### Softmax 归一化
+
+对每一行做 softmax，得到注意力权重 $A \in \mathbb{R}^{n \times n}$，每行元素非负且和为 1。$A_{ij}$ 表示"token $i$ 有多大比例在看 token $j$"。
+</Step>
+
+<Step>
+### 加权求和 Value
+
+$AV \in \mathbb{R}^{n \times d_v}$。第 $i$ 行是按注意力权重加权的 Value 向量——这就是 token $i$ 经过一次 Self-Attention 后的新表示。
+</Step>
+</Steps>
+
+## 为什么要除以 $\sqrt{d_k}$
+
+这个缩放因子是 Transformer 原论文的重要细节，也是考试和面试中的高频考点。
+
+**直觉推导**：假设 $Q$ 和 $K$ 的每一维都是均值为 0、方差为 1 的独立随机变量，那么它们的点积
+
+$$
+q \cdot k = \sum_{i=1}^{d_k} q_i k_i
+$$
+
+的方差是 $d_k$（$d_k$ 个方差为 1 的独立项之和）。当 $d_k = 64$ 时，点积的标准差约为 8；当 $d_k = 128$ 时，标准差约为 11.3。
+
+**问题**：softmax 对输入的数值量级极为敏感。如果输入的量级过大，softmax 的输出就会集中在一个峰值上，接近 one-hot 分布——梯度几乎全为零，**无法训练**。
+
+$$
+\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+当 $\max(z) - \text{second}(z) \gg 1$ 时，梯度对大多数输入都几乎为零。
+
+**解决**：除以 $\sqrt{d_k}$ 把点积的方差拉回 1，让 softmax 的输入停留在梯度良好的区间。
+
+<Callout type="info">
+这就是 **"Scaled" Dot-Product** 里 "Scaled" 的由来。在后续位置编码（如 RoPE）或 FlashAttention 的实现中，这个缩放因子依然保留。如果你在实现时忘掉 $\sqrt{d_k}$，训练通常能起来但收敛非常慢，且容易发散。
+</Callout>
+
+## 矩阵视角：三步矩阵乘法
+
+把所有公式连起来，Self-Attention 本质上就是 **3 个矩阵乘法 + 1 个 softmax**：
+
+<Mermaid chart={`flowchart LR
+  X["输入 X<br/>(n×d_model)"] --> Q["Q = XW^Q<br/>(n×d_k)"]
+  X --> K["K = XW^K<br/>(n×d_k)"]
+  X --> V["V = XW^V<br/>(n×d_v)"]
+  Q --> S["QK^T<br/>(n×n)"]
+  K --> S
+  S --> SC["÷√d_k"]
+  SC --> SM["softmax 按行"]
+  SM --> O["A·V<br/>(n×d_v)"]
+  V --> O
+  style S fill:#fdf2f3,stroke:#8c0515
+  style SM fill:#fdf2f3,stroke:#8c0515`} />
+
+这张图非常关键——**所有 token 在一次矩阵乘法里同时完成 Attention**。对比 RNN 一步一步算隐状态，差距一目了然。
+
+## 一个数值小例子：3 个 token，$d_k = 2$
+
+为了把公式落地，我们算一个最小的例子。设 $n = 3$, $d_k = d_v = 2$，并给出 $Q, K, V$（假设投影已完成）：
+
+$$
+Q = \begin{pmatrix} 1 & 0 \\ 0 & 1 \\ 1 & 1 \end{pmatrix},\quad K = \begin{pmatrix} 1 & 0 \\ 0 & 1 \\ 1 & 0 \end{pmatrix},\quad V = \begin{pmatrix} 10 & 0 \\ 0 & 10 \\ 5 & 5 \end{pmatrix}
+$$
+
+**第一步：$QK^\top$**
+
+$$
+QK^\top = \begin{pmatrix} 1 & 0 & 1 \\ 0 & 1 & 0 \\ 1 & 1 & 1 \end{pmatrix}
+$$
+
+读一下第 3 行：$q_3 = (1, 1)$ 与 $k_1, k_2, k_3$ 分别点积得 1, 1, 1——token 3 对三个 token 的原始相似度都相同。
+
+**第二步：缩放 $\sqrt{d_k} = \sqrt{2} \approx 1.414$**
+
+$$
+\frac{QK^\top}{\sqrt{2}} \approx \begin{pmatrix} 0.707 & 0 & 0.707 \\ 0 & 0.707 & 0 \\ 0.707 & 0.707 & 0.707 \end{pmatrix}
+$$
+
+**第三步：softmax 按行归一化**
+
+对第 1 行 $(0.707, 0, 0.707)$：指数为 $(2.028, 1, 2.028)$，和为 $5.056$，归一化后得 $(0.401, 0.198, 0.401)$。
+
+第 2 行 $(0, 0.707, 0)$：指数为 $(1, 2.028, 1)$，和为 $4.028$，归一化得 $(0.248, 0.504, 0.248)$。
+
+第 3 行 $(0.707, 0.707, 0.707)$：三项相等，归一化得 $(1/3, 1/3, 1/3)$。
+
+$$
+A \approx \begin{pmatrix} 0.401 & 0.198 & 0.401 \\ 0.248 & 0.504 & 0.248 \\ 0.333 & 0.333 & 0.333 \end{pmatrix}
+$$
+
+**第四步：$AV$**
+
+逐行计算：
+- 第 1 行：$0.401 \cdot (10, 0) + 0.198 \cdot (0, 10) + 0.401 \cdot (5, 5) = (6.02, 3.99)$
+- 第 2 行：$0.248 \cdot (10, 0) + 0.504 \cdot (0, 10) + 0.248 \cdot (5, 5) = (3.72, 6.28)$
+- 第 3 行：$\frac{1}{3}(10 + 0 + 5, 0 + 10 + 5) = (5.0, 5.0)$
+
+$$
+\text{Attention}(Q, K, V) \approx \begin{pmatrix} 6.02 & 3.99 \\ 3.72 & 6.28 \\ 5.00 & 5.00 \end{pmatrix}
+$$
+
+**读图解义**：token 3 的 Query 对所有 Key 同样相似，最终输出是三个 Value 的均值 $(5, 5)$；token 1 的 Query 和 Key 1、Key 3 最匹配，输出就偏向 $V_1$ 和 $V_3$。
+
+## 极简 PyTorch 实现
+
+把公式直接翻译成 PyTorch（不含 Multi-Head 和 Mask，后续章节再加）：
+
+```python
+import torch
+import torch.nn.functional as F
+
+def scaled_dot_product_attention(Q, K, V, mask=None):
+    """
+    Q: (batch, n, d_k)
+    K: (batch, n, d_k)
+    V: (batch, n, d_v)
+    """
+    d_k = Q.size(-1)
+    scores = torch.matmul(Q, K.transpose(-2, -1)) / (d_k ** 0.5)  # (b, n, n)
+
+    if mask is not None:
+        scores = scores.masked_fill(mask == 0, float("-inf"))
+
+    attn = F.softmax(scores, dim=-1)
+    out = torch.matmul(attn, V)  # (b, n, d_v)
+    return out, attn
+```
+
+<Callout type="warn">
+三个实现陷阱：（1）不要忘记 $\sqrt{d_k}$ 缩放；（2）mask 要在 softmax **之前**把被屏蔽位置置为 $-\infty$（而不是 0）；（3）`transpose(-2, -1)` 只换最后两维，保持 batch 维不动。
+</Callout>
+
+## 本节小结
+
+| 要点 | 内容 |
+| --- | --- |
+| Attention 的直觉 | 数据库检索：Q 是查询、K 是索引、V 是内容 |
+| 核心公式 | $\text{Attention}(Q,K,V)=\text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$ |
+| 为什么除 $\sqrt{d_k}$ | 把点积方差拉回 1，避免 softmax 梯度消失 |
+| 计算复杂度 | $O(n^2 \cdot d)$：空间在 $n \times n$ 的注意力矩阵 |
+| 并行性 | 所有 token 在一次矩阵乘法里同时完成 |
+
+下一节讨论**为什么一个头不够**——引入 Multi-Head Attention 和 Transformer Block 的完整构造。

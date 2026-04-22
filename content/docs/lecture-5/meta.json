@@ -1,4 +1,4 @@
 {
   "title": "第5讲：数据工程",
-  "pages": ["index"]
+  "pages": ["index", "terminology-extraction", "sft-data-preparation", "quality-filtering", "synthetic-data", "lab"]
 }

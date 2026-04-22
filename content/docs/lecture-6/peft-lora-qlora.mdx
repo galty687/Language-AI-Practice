@@ -1,0 +1,271 @@
+---
+title: "6.3 LoRA 与 QLoRA"
+description: "LoRA 公式、关键超参、QLoRA 的 NF4 量化、DoRA / VeRA 简介与显存对比"
+---
+
+## 为什么需要参数高效微调
+
+对一个 **8B** 参数的模型做**全参数微调**，显存开销大致如下：
+
+| 组件 | 计算方式 | 显存 |
+| --- | --- | --- |
+| 模型参数（FP16） | 8B × 2 bytes | 16 GB |
+| 梯度（FP16） | 8B × 2 bytes | 16 GB |
+| 优化器状态（AdamW FP32 动量 + 方差） | 8B × 8 bytes | **64 GB** |
+| 激活值（batch=4, seq=2048 估计） | — | 4-16 GB |
+| **合计** | | **~100-112 GB** |
+
+一张 A100-80G 都跑不动。**优化器状态**是最大的开销——它本身就比参数大 4 倍。
+
+参数高效微调（Parameter-Efficient Fine-Tuning, **PEFT**）的核心思路：
+
+<Callout type="info">
+**冻结大部分原始参数，只训练一小部分"新增的低秩"参数**——梯度和优化器状态只要在这一小部分上维护，显存开销立刻降一个数量级。
+</Callout>
+
+## LoRA：低秩适配
+
+### 核心假设
+
+[LoRA](https://arxiv.org/abs/2106.09685)（Low-Rank Adaptation, Hu et al. 2021）基于一个被反复验证的经验观察：
+
+> **预训练模型在做下游任务微调时，权重的更新量具有低秩结构**。
+
+换言之，$\Delta W$ 的本征维度远低于 $W_0$ 本身的维度。
+
+### 数学形式
+
+对预训练权重矩阵 $W_0 \in \mathbb{R}^{d \times k}$，LoRA 不直接更新 $W_0$，而是把更新量 $\Delta W$ 分解为两个低秩矩阵的乘积：
+
+$$
+W = W_0 + \Delta W = W_0 + BA
+$$
+
+其中：
+
+- $B \in \mathbb{R}^{d \times r}$，初始化为**全零**
+- $A \in \mathbb{R}^{r \times k}$，用 Kaiming 初始化
+- $r \ll \min(d, k)$ 是**秩**（rank），通常取 8-64
+- $W_0$ **冻结**，不计算梯度
+- 只有 $A, B$ 参与训练
+
+实际前向传播加上缩放因子：
+
+$$
+h = W_0 x + \Delta W \, x = W_0 x + \frac{\alpha}{r} \cdot BA \, x
+$$
+
+其中 $\alpha$ 是**缩放因子**（alpha），$\frac{\alpha}{r}$ 控制了 LoRA 更新的幅度。
+
+<Mermaid chart={`graph LR
+    X["输入 x"] --> W0["W₀ x<br/>(冻结)"]
+    X --> A["A ∈ R^(r×k)<br/>Kaiming init"]
+    A --> B["B ∈ R^(d×r)<br/>zero init"]
+    B --> S["(α/r) · BA x"]
+    W0 --> H["h = W₀x + (α/r)BAx"]
+    S --> H`} />
+
+### 参数效率
+
+以 Qwen2.5 里一个典型的 attention 线性层（$d = k = 2048$）为例：
+
+| 方法 | 可训参数 | 相对占比 |
+| --- | --- | --- |
+| 全参数微调 | $d \cdot k = 4{,}194{,}304$ | 100% |
+| LoRA（r=8） | $d \cdot r + r \cdot k = 32{,}768$ | **0.78%** |
+| LoRA（r=32） | $d \cdot r + r \cdot k = 131{,}072$ | **3.1%** |
+| LoRA（r=64） | $d \cdot r + r \cdot k = 262{,}144$ | **6.3%** |
+
+## 关键超参数
+
+<Tabs items={['秩 r', 'alpha', '目标模块', 'dropout']}>
+<Tab value="秩 r">
+
+**秩 r** 决定 LoRA 的表达能力：
+
+- `r = 4-8`：简单任务（风格微调、格式遵循），参数少、训练快
+- `r = 16-32`：**通用起点**，适用于指令跟随、领域适配
+- `r = 64-128`：复杂任务（大规模领域迁移、多语言），接近全参数但仍省显存
+
+**经验法则**：先用 `r=32` 跑通，根据效果和资源**再调整**。
+</Tab>
+
+<Tab value="alpha">
+
+**alpha ($\alpha$)** 与 $r$ 共同决定缩放：
+
+$$
+\text{实际缩放} = \frac{\alpha}{r}
+$$
+
+社区共识：
+
+- `alpha = 2 * r`（如 r=32, α=64）是 **Qwen / Llama 推荐默认**
+- `alpha = r`：更小的更新幅度，训练更稳但收敛慢
+- **先固定 $\alpha = 2r$，通过调 `learning_rate` 来控制训练强度**——这比调 alpha 更直观
+</Tab>
+
+<Tab value="目标模块">
+
+LoRA 可以挂在 Transformer 里**任何线性层**上。优先级：
+
+| 模块 | 作用 | 优先级 |
+| --- | --- | --- |
+| `q_proj` / `k_proj` / `v_proj` / `o_proj` | Attention 四个投影 | **最高** |
+| `gate_proj` / `up_proj` / `down_proj` | FFN 三个投影（SwiGLU） | 高 |
+| `lm_head` | 输出头 | 低（一般不挂） |
+| `embed_tokens` | 词嵌入 | 低（仅新增大量词汇时挂） |
+
+**推荐**：挂在**所有 attention + FFN 线性层**上（7 个）。实验反复表明这比只挂 `q_proj + v_proj`（原始论文的选择）效果好，增加的参数也不多。
+</Tab>
+
+<Tab value="dropout">
+
+**LoRA dropout** 对低秩矩阵 $A$ 的输出做 dropout，防止过拟合：
+
+- `0.0`：数据量大（>10K）时用
+- `0.05`：**通用默认**
+- `0.1`：数据量小（&lt;1K）或数据噪声大时用
+</Tab>
+</Tabs>
+
+### PEFT 配置代码
+
+```python
+from peft import LoraConfig, get_peft_model
+
+lora_config = LoraConfig(
+    r=32,
+    lora_alpha=64,                       # α = 2r
+    target_modules=[
+        "q_proj", "k_proj", "v_proj", "o_proj",
+        "gate_proj", "up_proj", "down_proj",
+    ],
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+)
+
+model = get_peft_model(model, lora_config)
+model.print_trainable_parameters()
+# 典型输出：trainable params: 18M || all params: 1.5B || trainable%: 1.2
+```
+
+## QLoRA：量化 + 低秩适配
+
+[QLoRA](https://arxiv.org/abs/2305.14314)（Dettmers et al. 2023）是**工业界部署最广**的 PEFT 方案。它在 LoRA 之上做了三件事：
+
+1. **4-bit NF4 量化**：把冻结的 $W_0$ 从 FP16 量化到 4-bit，显存再减半
+2. **双重量化**（Double Quantization）：对量化常数本身再做一次量化，额外省 ~0.4 bit/参数
+3. **分页优化器**（Paged Optimizers）：用 NVIDIA 的统一内存，把优化器状态临时页交换到 CPU 内存，避免 OOM
+
+### NF4 量化的关键观察
+
+预训练模型的权重**近似服从正态分布**。NF4（NormalFloat 4-bit）把正态分布的**分位数**作为量化级别——在信息论意义上，这是 4-bit 量化的**理论最优**。
+
+$$
+W_{\text{NF4}} = \text{Quantize}_{\text{NF4}}(W_0) \approx W_0
+$$
+
+计算时再反量化到 BF16：
+
+$$
+h = \text{Dequant}(W_{\text{NF4}}) \, x + \frac{\alpha}{r} BA \, x
+$$
+
+<Mermaid chart={`graph TD
+    X["输入 x"] --> W0["W₀ (NF4, 4-bit)<br/>冻结"]
+    X --> BA["BA (BF16)<br/>可训 LoRA"]
+    W0 -->|"dequant → BF16"| SUM["⊕"]
+    BA -->|"× (α/r)"| SUM
+    SUM --> H["输出 h"]`} />
+
+### BitsAndBytesConfig 配置
+
+```python
+from transformers import BitsAndBytesConfig, AutoModelForCausalLM
+import torch
+
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,                        # 启用 4-bit 加载
+    bnb_4bit_quant_type="nf4",                # NF4（优于 FP4）
+    bnb_4bit_compute_dtype=torch.bfloat16,    # 计算时反量化到 BF16
+    bnb_4bit_use_double_quant=True,           # 双重量化
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    "Qwen/Qwen2.5-1.5B",
+    quantization_config=bnb_config,
+    device_map="auto",
+    trust_remote_code=True,
+)
+```
+
+<Callout type="warn">
+**QLoRA 的代价**：反量化发生在**每一次前向传播**上，训练速度比纯 LoRA **慢 15-30%**。如果显存够（A100-40G 以上），优先用**纯 LoRA**；显存吃紧才用 QLoRA。
+</Callout>
+
+## DoRA / VeRA（一笔带过）
+
+### DoRA：权重分解 LoRA
+
+[DoRA](https://arxiv.org/abs/2402.09353)（Weight-Decomposed LoRA, 2024）把权重分解为**幅度**（magnitude）和**方向**（direction）：
+
+$$
+W = m \cdot \frac{W_0 + BA}{\lVert W_0 + BA \rVert_c}
+$$
+
+$m$ 是一个可训练的**每列幅度向量**。DoRA 在同参数预算下通常比 LoRA 好 0.5-2 个百分点，计算开销略增。PEFT 库支持：`use_dora=True`。
+
+### VeRA：共享随机矩阵
+
+[VeRA](https://arxiv.org/abs/2310.11454)（Vector-based Random Matrix Adaptation, 2023）把 $A, B$ 设为**跨层共享的随机矩阵**（冻结），只训练两个**小的缩放向量**。参数量比 LoRA 还少一个数量级，适合**极端资源受限**场景。
+
+<Callout type="info">
+**选型建议**：入门和工业主流仍然是 **LoRA / QLoRA**。DoRA 适合追求最后一两个百分点的场景；VeRA 适合部署多个适配器的服务（每个适配器只有几 MB）。
+</Callout>
+
+## 显存对比
+
+以 **Qwen2.5-7B** 为例，不同微调方法的显存对比（batch=4, seq=2048, r=32）：
+
+| 方法 | 模型加载 | 可训参数 + 梯度 | 优化器状态 | 激活 | **总显存** | GPU 需求 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 全参数（FP16） | 14 GB | 14 GB | 56 GB | ~10 GB | **~94 GB** | 2× A100-80G |
+| LoRA（BF16, r=32） | 14 GB | 80 MB | 320 MB | ~10 GB | **~25 GB** | 1× A100-40G / RTX 4090 |
+| QLoRA（NF4, r=32） | **4 GB** | 80 MB | 320 MB | ~10 GB | **~15 GB** | 1× RTX 3090 / T4-16G |
+
+<Callout type="info">
+**显存经验法则**（7B 模型）：
+- 全参数微调：**~100 GB**（至少 2 张 A100-80G）
+- LoRA（BF16）：**~25 GB**（A100-40G 或 RTX 4090）
+- QLoRA（NF4）：**~15 GB**（一张消费级 24G / 16G 也能跑）
+
+**QLoRA 真正把大模型微调搬到了消费级 GPU 上**。
+</Callout>
+
+## 实践默认值（抄这张表）
+
+| 决策 | 推荐 | 说明 |
+| --- | --- | --- |
+| 全参 vs PEFT | **PEFT（LoRA/QLoRA）** | 除非资源充裕 + 数据极多 |
+| LoRA vs QLoRA | **QLoRA**（显存紧）/ **LoRA**（A100-40G+） | 纯 LoRA 快 15-30% |
+| 秩 r | **32** | 起点，按需 8-64 |
+| alpha | **2 × r** | 即 α=64 when r=32 |
+| target_modules | **all attention + FFN 共 7 层** | 已被反复验证 |
+| dropout | **0.05** | 数据少加到 0.1 |
+| 学习率 | **2e-4**（PEFT） / **2e-5**（全参） | PEFT 可以大 10 倍 |
+| 精度 | **BF16** | 比 FP16 稳定，A100/H100 原生 |
+
+## 本节小结
+
+| 概念 | 要点 |
+| --- | --- |
+| LoRA 公式 | $W = W_0 + \frac{\alpha}{r} BA$，$W_0$ 冻结 |
+| 初始化 | $B$ 全零、$A$ Kaiming，保证开始时 $\Delta W = 0$ |
+| 秩 r | 8-64，通用起点 32 |
+| alpha | 默认 $\alpha = 2r$，用 lr 调训练强度 |
+| 目标模块 | 所有 attention + FFN（共 7 个），别只挂 q/v |
+| QLoRA | NF4 量化 + 双重量化 + paged optimizer |
+| DoRA | 幅度 + 方向分解，略优于 LoRA |
+| 显存对比 | 7B 全参 100GB → LoRA 25GB → QLoRA 15GB |

@@ -1,0 +1,176 @@
+---
+title: "参考文献"
+description: "第 4 讲 RAG 的核心论文分类索引——Foundation / Advanced / Evaluation / Tools，外加课程内部材料"
+---
+
+## 奠基性论文（Foundation）
+
+理解 RAG 的起源和基本范式，必读前三篇。
+
+<Cards>
+  <Card title="RAG (Lewis et al., 2020)" href="https://arxiv.org/abs/2005.11401">
+    Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS 2020. 正式提出 RAG 范式，定义 RAG-Sequence 和 RAG-Token。
+  </Card>
+  <Card title="REALM (Guu et al., 2020)" href="https://arxiv.org/abs/2002.08909">
+    REALM: Retrieval-Augmented Language Model Pre-Training. ICML 2020. 首次把检索器与预训练联合训练。
+  </Card>
+  <Card title="DPR (Karpukhin et al., 2020)" href="https://arxiv.org/abs/2004.04906">
+    Dense Passage Retrieval for Open-Domain Question Answering. EMNLP 2020. 稠密段落检索成为标准基线。
+  </Card>
+  <Card title="FiD (Izacard & Grave, 2021)" href="https://arxiv.org/abs/2007.01282">
+    Fusion-in-Decoder。检索 100+ 文档仍可扩展，奠定大规模 RAG 可行性。
+  </Card>
+  <Card title="RETRO (Borgeaud et al., 2022)" href="https://arxiv.org/abs/2112.04426">
+    2 万亿 token 数据库，用 1/25 的参数匹配 GPT-3。
+  </Card>
+</Cards>
+
+---
+
+## 检索技术（Retrieval）
+
+<Cards>
+  <Card title="Contriever (Izacard et al., 2022)" href="https://arxiv.org/abs/2112.09118">
+    无监督对比学习的稠密检索，零样本迁移能力强。
+  </Card>
+  <Card title="ColBERT (Khattab & Zaharia, 2020)" href="https://arxiv.org/abs/2004.12832">
+    晚交互范式，token 级 late interaction，精度与效率的折中。
+  </Card>
+  <Card title="BGE / C-Pack (Xiao et al., 2023)" href="https://arxiv.org/abs/2309.07597">
+    BAAI 开源的中英文嵌入模型，MTEB 榜首常客。
+  </Card>
+  <Card title="BGE-M3 (Chen et al., 2024)" href="https://arxiv.org/abs/2402.03216">
+    统一稠密/多向量/稀疏检索，支持 100+ 语言、8K 上下文。
+  </Card>
+  <Card title="HyDE (Gao et al., 2023)" href="https://arxiv.org/abs/2212.10496">
+    Precise Zero-Shot Dense Retrieval without Relevance Labels. 假设性文档嵌入。
+  </Card>
+</Cards>
+
+---
+
+## 高级 RAG 技术（Advanced Variants）
+
+第 4.5 节讨论的各个变体原文。
+
+<Cards>
+  <Card title="Self-RAG (Asai et al., 2024)" href="https://arxiv.org/abs/2310.11511">
+    Learning to Retrieve, Generate, and Critique through Self-Reflection. ICLR 2024. 反思型 RAG 代表作。
+  </Card>
+  <Card title="CRAG (Yan et al., 2024)" href="https://arxiv.org/abs/2401.15884">
+    Corrective Retrieval Augmented Generation. 轻量级评估器 + 网络搜索兜底。
+  </Card>
+  <Card title="FLARE (Jiang et al., 2023)" href="https://arxiv.org/abs/2305.06983">
+    Active Retrieval Augmented Generation. EMNLP 2023. 生成过程中基于置信度触发检索。
+  </Card>
+  <Card title="Adaptive-RAG (Jeong et al., 2024)" href="https://arxiv.org/abs/2403.14403">
+    Learning to Adapt Retrieval-Augmented LLMs through Question Complexity. NAACL 2024.
+  </Card>
+  <Card title="GraphRAG (Edge et al., 2024)" href="https://arxiv.org/abs/2404.16130">
+    From Local to Global: A Graph RAG Approach to Query-Focused Summarization.
+  </Card>
+  <Card title="RAPTOR (Sarthi et al., 2024)" href="https://arxiv.org/abs/2401.18059">
+    Recursive Abstractive Processing for Tree-Organized Retrieval. ICLR 2024.
+  </Card>
+  <Card title="Chain-of-Note (Yu et al., 2023)" href="https://arxiv.org/abs/2311.09210">
+    增强 RAG 对噪声和无关检索的鲁棒性。
+  </Card>
+</Cards>
+
+---
+
+## 评估与基准（Evaluation）
+
+<Cards>
+  <Card title="RAGAS (Es et al., 2024)" href="https://arxiv.org/abs/2309.15217">
+    Automated Evaluation of Retrieval Augmented Generation. 本讲评估的核心框架。
+  </Card>
+  <Card title="ARES (Saad-Falcon et al., 2024)" href="https://arxiv.org/abs/2311.09476">
+    Automated Evaluation Framework for RAG Systems. NAACL 2024.
+  </Card>
+  <Card title="Lost in the Middle (Liu et al., 2024)" href="https://arxiv.org/abs/2307.03172">
+    How Language Models Use Long Contexts. TACL 2024. 长上下文中间位置信息被忽略。
+  </Card>
+  <Card title="RGB (Chen et al., 2024)" href="https://arxiv.org/abs/2309.01431">
+    Benchmarking Large Language Models in RAG. AAAI 2024. 中文 RAG 基准。
+  </Card>
+</Cards>
+
+---
+
+## 智能体 RAG 与编程框架（Agentic / Frameworks）
+
+<Cards>
+  <Card title="Agentic RAG Survey (Singh et al., 2025)" href="https://arxiv.org/abs/2501.09136">
+    智能体驱动 RAG 的综述，串联第 4 讲和第 7 讲（Agent）。
+  </Card>
+  <Card title="DSPy (Khattab et al., 2024)" href="https://arxiv.org/abs/2310.03714">
+    Compiling Declarative Language Model Calls into Self-Improving Pipelines. ICLR 2024. 声明式 RAG 编程范式。
+  </Card>
+  <Card title="ReAct (Yao et al., 2023)" href="https://arxiv.org/abs/2210.03629">
+    Synergizing Reasoning and Acting in LLMs. ICLR 2023. 检索作为工具调用的思想源头。
+  </Card>
+</Cards>
+
+---
+
+## 综述与扩展（Surveys）
+
+<Cards>
+  <Card title="RAG Survey (Gao et al., 2024)" href="https://arxiv.org/abs/2312.10997">
+    Retrieval-Augmented Generation for Large Language Models: A Survey. **必读综述**，涵盖朴素/高级/模块化 RAG 的完整体系。
+  </Card>
+  <Card title="RAG Meeting LLMs (Fan et al., 2024)" href="https://arxiv.org/abs/2405.06211">
+    A Survey on RAG Meeting LLMs. KDD 2024.
+  </Card>
+  <Card title="ColPali (Faysse et al., 2025)" href="https://arxiv.org/abs/2407.01449">
+    Efficient Document Retrieval with Vision Language Models. ICLR 2025. 视觉语言模型直接检索文档图像。
+  </Card>
+</Cards>
+
+---
+
+## 工具与学习资源（Tools & Tutorials）
+
+### 框架与库
+
+| 工具 | 用途 | 入门文档 |
+| --- | --- | --- |
+| LangChain | 最流行的 RAG 编排框架 | [python.langchain.com](https://python.langchain.com/docs/tutorials/rag/) |
+| LlamaIndex | 面向 RAG 优化的框架 | [docs.llamaindex.ai](https://docs.llamaindex.ai/en/stable/) |
+| DSPy | 声明式 LLM 编程 | [dspy.ai](https://dspy.ai/) |
+| RAGAS | RAG 评估 | [docs.ragas.io](https://docs.ragas.io/) |
+| Dify | 低代码 RAG 工作流 | [docs.dify.ai](https://docs.dify.ai/) |
+
+### 向量数据库
+
+| 数据库 | 特点 | 推荐场景 |
+| --- | --- | --- |
+| FAISS | 研究首选、单机高性能 | 原型开发、课堂教学 |
+| Chroma | 零配置、易持久化 | 本地项目、小规模 |
+| Milvus / Qdrant | 分布式、生产级 | 生产部署、大规模 |
+| Weaviate | 图 + 向量混合 | 结构化知识 |
+
+---
+
+## 课程内部材料
+
+本讲内容主要基于以下两份内部材料，建议对照阅读：
+
+- `source-materials/RAG课程材料_检索增强生成从原理到实践.md`（主线讲义，45K 字）
+- `source-materials/TM-RAG实验设计_翻译记忆增强的大语言模型翻译.md`（高级变体案例，43K 字）
+
+---
+
+## 姊妹课程链接
+
+本讲内容与其他讲次的连接：
+
+- **第 3 讲（提示词）**：RAG 的 Prompt 模板设计、query 改写技术直接延续第 3 讲的方法论
+- **第 6 讲（微调）**：RAFT 等"RAG + 微调"联合方法，以及如何微调自己的 Embedding 模型
+- **第 7 讲（Agent）**：Agentic RAG 把检索作为工具调用，是 Agent 课程的重要接入点
+- **第 8 讲（LLM as Judge）**：RAGAS 的核心机制就是 LLM-as-Judge 的典型应用
+
+<Callout type="note">
+本参考文献列表会随课程演进持续更新。遇到新的关键 paper 可以在 GitHub 仓库提 PR 补充。
+</Callout>

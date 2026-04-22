@@ -1,4 +1,4 @@
 {
   "title": "第7讲：Agent",
-  "pages": ["index"]
+  "pages": ["index", "classical-architecture", "llm-agent", "planning-reasoning", "memory-tools", "multi-agent", "lab", "references"]
 }
