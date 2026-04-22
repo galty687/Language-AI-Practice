@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.source/
+*.tsbuildinfo
+.playwright-mcp/
+.DS_Store
+nohup.out
+source-materials/

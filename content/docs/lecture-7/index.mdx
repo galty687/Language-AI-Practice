@@ -1,0 +1,47 @@
+---
+title: "第7讲：Agent"
+description: "从经典 Agent 架构过渡到 LLM 驱动的自主系统，构建带工具与记忆的 Agent"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中。源材料基础已就绪（AI 智能体文献综述），将被拆分改写为多个 MDX 子页面。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **回顾** 经典 Agent 架构：反应式、BDI、分层、黑板等，及其与 LLM Agent 的映射
+2. **理解** LLM 作为 Agent 大脑的核心要素：规划、记忆、工具使用、反思
+3. **实现** ReAct 风格 Agent：Reason + Act 循环，外挂工具调用
+4. **理解** 多 Agent 协作：角色分工、消息传递、debate / self-refine / group chat
+5. **独立交付** 一个面向真实工作流的小型 Agent（文献综述助手、数据分析 Agent 等）
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~80 分钟 | 经典架构 / LLM Agent / 规划 / 工具 / 多 Agent |
+| 上机实验 | ~80 分钟 | 用 LangGraph 或 smolagents 构建一个带工具的 Agent |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `classical-architecture` | Reactive、BDI、分层、黑板 | 规划中 |
+| `llm-agent` | ReAct 范式与 LLM Agent 的核心组件 | 规划中 |
+| `planning-reasoning` | Task decomposition、Tree search、ReWOO | 规划中 |
+| `memory-tools` | 短期/长期记忆、Function calling、MCP | 规划中 |
+| `multi-agent` | AutoGen、CrewAI、Debate / Group Chat | 规划中 |
+| `lab` | 构建工作流 Agent | 规划中 |
+| `references` | 综述与代表性论文 | 规划中 |
+
+## 参考材料
+
+- 课程内部材料：`AI智能体文献综述_从经典架构到LLM驱动的自主系统.md`
+- *ReAct: Synergizing Reasoning and Acting*（Yao et al., 2022）
+- *AutoGen*（Wu et al., 2023）
+
+## 关键词
+
+`Agent` · `ReAct` · `Tool Use` · `Planning` · `Memory` · `MCP` · `Multi-Agent` · `AutoGen` · `LangGraph`

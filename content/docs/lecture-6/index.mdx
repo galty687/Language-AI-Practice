@@ -1,0 +1,45 @@
+---
+title: "第6讲：大模型微调"
+description: "动手完成一次 LoRA 微调，理解何时微调、如何微调，以及与 RAG/提示词的取舍"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **判断** 何时应选择微调——与 Prompt Engineering / RAG / In-context Learning 的取舍
+2. **完成** 一次 SFT：数据准备 → chat template → 损失函数 → 训练循环 → 评估
+3. **理解** 参数高效微调（PEFT）：LoRA / QLoRA / DoRA / Adapter 的公式与显存差异
+4. **使用** 主流工具栈：Hugging Face TRL、LLaMA-Factory、Axolotl
+5. **估算** 微调的算力与时间成本，选择合适的 GPU 等级
+6. **衔接** 到 RLHF / DPO / GRPO——详细内容跳转至姊妹课程「大语言模型后训练」
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~80 分钟 | 决策 / SFT / PEFT / 工具 / 规模估算 |
+| 上机实验 | ~90 分钟 | LoRA 在单卡 A100 上微调一个 1-4B 模型 |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `when-to-finetune` | Prompt vs. RAG vs. SFT 的决策树 | 规划中 |
+| `sft` | chat template / masking / 训练循环 | 规划中 |
+| `peft-lora-qlora` | LoRA 公式、QLoRA 量化、显存对比 | 规划中 |
+| `tooling` | TRL / LLaMA-Factory / Axolotl 对比与选型 | 规划中 |
+| `scaling` | 显存估算、数据量与 epoch 选择 | 规划中 |
+| `lab` | LoRA 微调一个领域助手 | 规划中 |
+
+## 进阶方向
+
+偏好对齐（DPO/SimPO/KTO/ORPO）与推理强化学习（PPO/GRPO/RLVR）属于姊妹课程「[大语言模型后训练实践](https://posttrain.gaozhijun.me)」的核心——本讲仅做范式引入与决策场景介绍。
+
+## 关键词
+
+`SFT` · `LoRA` · `QLoRA` · `TRL` · `LLaMA-Factory` · `PEFT` · `Chat Template` · `Masking`

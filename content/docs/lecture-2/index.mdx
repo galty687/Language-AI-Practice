@@ -1,0 +1,47 @@
+---
+title: "第2讲：Transformer 的基本原理与应用"
+description: "由 RNN/CNN 的局限出发推导 Self-Attention，系统理解 Encoder/Decoder 架构与现代预训练范式"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中，子页面将陆续上线。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **解释** RNN/CNN 在长程依赖与并行化上的局限，以及 Self-Attention 为何能同时解决二者
+2. **推导** Scaled Dot-Product Attention 的公式 $\text{Attention}(Q,K,V) = \text{softmax}(\frac{QK^\top}{\sqrt{d_k}})V$
+3. **区分** Encoder-only（BERT）、Decoder-only（GPT/LLaMA）、Encoder-Decoder（T5）三类架构的适用场景
+4. **理解** MLM、CLM、Denoising 三类预训练目标的训练信号差异
+5. **可视化** 真实模型中注意力权重分布，用于调试与解释
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~90 分钟 | 动机 / 自注意力 / 多头 / 位置编码 / 三类架构 / 预训练范式 |
+| 上机实验 | ~50 分钟 | 最小实现 + 注意力可视化 |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `motivation` | 从 RNN/CNN 到 Attention 的演化动机 | 规划中 |
+| `self-attention` | QKV、缩放点积、矩阵视角 | 规划中 |
+| `multi-head` | 多头 + 残差 + LayerNorm + FFN | 规划中 |
+| `positional-encoding` | 正弦、可学习、RoPE、ALiBi | 规划中 |
+| `architectures` | BERT / GPT / T5 / LLaMA 对比 | 规划中 |
+| `pretraining-paradigms` | MLM / CLM / Denoising / Next-sentence | 规划中 |
+| `lab` | 基于 nanoGPT 的最小实现 + 注意力热力图 | 规划中 |
+
+## 参考材料
+
+- *Attention Is All You Need*（Vaswani et al., 2017）
+- *The Illustrated Transformer*（Jay Alammar）
+- *The Annotated Transformer*（Harvard NLP）
+
+## 关键词
+
+`Self-Attention` · `Multi-Head` · `Positional Encoding` · `RoPE` · `BERT` · `GPT` · `T5` · `LLaMA`

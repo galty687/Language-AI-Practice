@@ -1,0 +1,46 @@
+---
+title: "第5讲：数据工程"
+description: "为大模型准备数据——从术语抽取到合成扩增再到质量控制"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **建立** 为 LLM 做数据的全景视角：预训练语料 vs. SFT 指令 vs. 偏好对 vs. 评估集
+2. **使用** 统计/神经方法从领域文档中抽取术语（含低资源场景）
+3. **设计** 可复用的 SFT 数据格式（ShareGPT / Alpaca / OpenAI Instruction format）
+4. **运用** 质量过滤技术：Perplexity filter、语义去重、毒性检测
+5. **合成** 高质量指令数据：Self-Instruct、Evol-Instruct、MAGPIE
+6. **独立交付** 一个小规模 SFT 数据集并配文档化的构建流程
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~80 分钟 | 术语抽取 / SFT 数据 / 质量过滤 / 合成数据 |
+| 上机实验 | ~80 分钟 | 构建 500-1000 条的领域 SFT 数据集 |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `terminology-extraction` | TF-IDF、C-value、神经抽取、低资源场景 | 规划中 |
+| `sft-data-preparation` | 格式规范、chat template、masking | 规划中 |
+| `quality-filtering` | Perplexity、去重、毒性、长度分布 | 规划中 |
+| `synthetic-data` | Self-Instruct / Evol-Instruct / MAGPIE | 规划中 |
+| `lab` | 构建小规模领域 SFT 数据集 | 规划中 |
+
+## 参考材料
+
+- 课程内部材料：`low_resource_sft_translation_cn.md`（将作为"低资源术语抽取 + SFT 数据扩增"案例）
+- *Self-Instruct*（Wang et al., 2022）
+- *MAGPIE: Alignment Data Synthesis from Scratch*（Xu et al., 2024）
+
+## 关键词
+
+`Terminology Extraction` · `SFT Data` · `ShareGPT Format` · `Self-Instruct` · `MAGPIE` · `Data Filtering`

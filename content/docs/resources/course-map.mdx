@@ -1,0 +1,65 @@
+---
+title: "课程全景图"
+description: "九讲知识图谱与内在联系"
+---
+
+## 九讲之间的逻辑
+
+<Mermaid chart={`graph TD
+  subgraph 基础["基础"]
+    L1["第 1 讲<br/>经典 NLP 任务"]
+    L2["第 2 讲<br/>Transformer"]
+  end
+
+  subgraph 接口化使用["接口化使用"]
+    L3["第 3 讲<br/>提示词"]
+    L4["第 4 讲<br/>RAG"]
+  end
+
+  subgraph 工程化改造["工程化改造"]
+    L5["第 5 讲<br/>数据工程"]
+    L6["第 6 讲<br/>大模型微调"]
+  end
+
+  subgraph 自主化与评估["自主化与评估"]
+    L7["第 7 讲<br/>Agent"]
+    L8["第 8 讲<br/>LLM as Judge"]
+    L9["第 9 讲<br/>GEO"]
+  end
+
+  L1 --> L2
+  L2 --> L3
+  L2 --> L4
+  L2 --> L5
+  L3 --> L7
+  L4 --> L7
+  L5 --> L6
+  L6 -.衔接.-> PT["后训练课程<br/>DPO/GRPO"]
+  L6 --> L7
+  L7 --> L8
+  L7 --> L9`} />
+
+## 能力矩阵
+
+| 讲次 | 可交付的能力 | 主要工具 |
+| --- | --- | --- |
+| 1 | 用 Transformers pipeline 解决分类 / NER / 翻译 | Hugging Face |
+| 2 | 解释并可视化 Attention | nanoGPT / minGPT |
+| 3 | 写可优化的 prompt pipeline | DSPy / TextGrad |
+| 4 | 端到端 RAG 系统 | LangChain / LlamaIndex / FAISS |
+| 5 | 构建小规模 SFT 数据集 | 自写脚本 + 合成工具 |
+| 6 | LoRA 微调领域模型 | TRL / LLaMA-Factory |
+| 7 | 带工具 + 记忆的 Agent | LangGraph / smolagents |
+| 8 | 为任务族搭建 Judge 基线 | Prometheus / 自定义 rubric |
+| 9 | 设计并跑 GEO 实验 | 可观测的生成式搜索入口 |
+
+## 与姊妹课程的连结
+
+|  | 本课程（语言智能实践） | 姊妹课程（大语言模型后训练） |
+| --- | --- | --- |
+| 侧重 | 接口化使用 + 工程落地 | 对齐与推理强化的深度训练 |
+| 深度 | 覆盖完整技术链条，每一环做到 MVP | 聚焦 SFT/DPO/GRPO 等训练算法 |
+| 适用 | 应用型研究生、技术选型 | 研究型研究生、训练底层 |
+| 实验 | 9 次轻量 lab | 5 次完整训练 + 期末项目 |
+
+两门课程技术栈统一，本课程第 6 讲的 RLHF/DPO/GRPO 部分直接跳转至后训练课程对应章节。

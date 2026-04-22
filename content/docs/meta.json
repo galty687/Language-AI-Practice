@@ -1,0 +1,21 @@
+{
+  "title": "课程内容",
+  "root": true,
+  "pages": [
+    "---课程总览---",
+    "index",
+    "grading",
+    "---9 讲授课---",
+    "lecture-1",
+    "lecture-2",
+    "lecture-3",
+    "lecture-4",
+    "lecture-5",
+    "lecture-6",
+    "lecture-7",
+    "lecture-8",
+    "lecture-9",
+    "---资源---",
+    "resources"
+  ]
+}

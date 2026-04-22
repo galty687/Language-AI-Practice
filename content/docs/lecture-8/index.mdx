@@ -1,0 +1,46 @@
+---
+title: "第8讲：LLM as Judge"
+description: "用 LLM 作为评估器——方法、偏差、可靠性，以及为自家系统搭 Judge 基线"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中。源材料基础已就绪（LLM-as-Judge 综述），将被拆分改写为多个 MDX 子页面。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **理解** LLM-as-Judge 的动机：自动化、可扩展、与人类偏好相关但更便宜
+2. **区分** 单点评分（pointwise）、成对比较（pairwise）、列表排序（listwise）三类 Judge 范式
+3. **识别** Judge 的典型偏差：位置偏差、冗长偏差、自偏爱、格式偏差，并掌握缓解手段
+4. **设计** 一个可重复的 Judge 评估基线，包含 rubric、few-shot、一致性校验
+5. **独立交付** 为某一任务族（翻译/摘要/代码审阅）搭建 Judge 基线
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~60 分钟 | 范式 / 技术 / 偏差 / 应用 |
+| 上机实验 | ~70 分钟 | 自定义 Judge 并校准 |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `paradigm` | pointwise / pairwise / listwise | 规划中 |
+| `techniques` | Reference-based / reference-free、rubric 设计 | 规划中 |
+| `biases-mitigation` | 偏差类型 + 缓解方案（position swap、chain-of-judges） | 规划中 |
+| `applications` | MT-Bench、AlpacaEval、工业案例 | 规划中 |
+| `lab` | 为垂直任务构建 Judge 基线 | 规划中 |
+| `references` | 综述与主要论文 | 规划中 |
+
+## 参考材料
+
+- 课程内部材料：`LLM_as_Judge_文献综述.md`
+- *Judging LLM-as-a-Judge with MT-Bench*（Zheng et al., 2023）
+- *Prometheus 2*（Kim et al., 2024）
+
+## 关键词
+
+`LLM-as-Judge` · `Pointwise` · `Pairwise` · `Position Bias` · `Verbosity Bias` · `MT-Bench` · `Prometheus`

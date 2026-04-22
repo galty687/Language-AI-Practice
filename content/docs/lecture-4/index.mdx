@@ -1,0 +1,48 @@
+---
+title: "第4讲：RAG 检索增强生成"
+description: "从检索到生成到评估，完整构建北大研究生手册问答系统"
+---
+
+<Callout type="warn">
+🚧 本讲内容正在建设中。源材料基础已就绪（RAG 课程材料 + TM-RAG 实验设计），将被拆分改写为多个 MDX 子页面。
+</Callout>
+
+## 学习目标
+
+完成本讲后，你将能够：
+
+1. **理解** RAG 的动机——参数化知识 vs. 非参数化检索，以及何时选择 RAG 而不是微调
+2. **掌握** 检索侧的基础方法：BM25、Embedding 检索、混合检索、Reranker
+3. **掌握** 索引与分块策略：Fixed-size / Sliding Window / Semantic chunking；父子文档；多索引
+4. **判断** 生成侧的设计取舍：query 改写、多跳、上下文压缩、幻觉抑制
+5. **评估** RAG 系统：Faithfulness / Answer Relevance / Context Recall / Context Precision
+6. **独立交付** 一个可用的 PKU 研究生手册 QA 系统（本讲重点实验）
+
+## 学时分配
+
+| 环节 | 时长 | 内容 |
+| --- | --- | --- |
+| 讲授 | ~100 分钟 | 检索 / 索引 / 生成策略 / 评估 / 高级变体 |
+| 上机实验 | ~80 分钟 | 端到端搭建 PKU 研究生手册 QA |
+
+## 本讲规划
+
+| 子页面 | 内容摘要 | 状态 |
+| --- | --- | --- |
+| `retrieval-basics` | BM25、向量检索、混合检索、Reranker | 规划中 |
+| `indexing-chunking` | 分块策略、多索引、父子文档 | 规划中 |
+| `generation-strategies` | Query 改写、多跳、上下文压缩、幻觉抑制 | 规划中 |
+| `evaluation` | RAGAS 指标族、离线与在线评估 | 规划中 |
+| `advanced-variants` | Self-RAG、Corrective-RAG、GraphRAG、TM-RAG | 规划中 |
+| `lab-pku-handbook` | 端到端 PKU 手册 QA 系统（重点实验） | 规划中 |
+| `references` | 综述与主要论文 | 规划中 |
+
+## 参考材料
+
+- 课程内部材料：`RAG课程材料_检索增强生成从原理到实践.md`
+- 课程内部材料：`TM-RAG实验设计_翻译记忆增强的大语言模型翻译.md`（作为高级变体案例）
+- 综述：*Retrieval-Augmented Generation for Large Language Models: A Survey*（Gao et al., 2024）
+
+## 关键词
+
+`RAG` · `BM25` · `Dense Retrieval` · `Hybrid Search` · `Reranker` · `RAGAS` · `Self-RAG` · `GraphRAG` · `Chunking`
