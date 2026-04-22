@@ -1,0 +1,167 @@
+---
+title: "低资源语言 SFT 数据合成"
+description: "从 Self-Instruct 到混合配方：为数据稀缺语言构建高质量指令数据的方法谱系、权衡与案例"
+---
+
+## 为什么低资源是核心议题
+
+监督微调（Supervised Fine-Tuning, SFT）数据决定了指令对齐后模型的**语言、风格与文化**——无论预训练多么多语，其知识都会被 SFT 分布重新投射一次。而对英语之外的多数语言，现实依然严峻：
+
+- **数据墙**：ShareGPT / UltraChat / OpenHermes / Evol-Instruct / Magpie 合计已为英语输出数亿条指令对；对全球其他约 7000 种语言，可用数据与英语相差 **3 个数量级**（Kreutzer et al. 2022；Singh et al. 2024）
+- **能力差**：前沿 LLM 在藏语 MMLU 上得分**低于 25% 的随机基线**（Gao et al., TLUE, EMNLP 2025）；在约鲁巴 MMMLU 上比英语低约 25 个百分点
+- **翻译腔与文化化石化**：Chen et al.（EMNLP 2024）证明在原生指令上微调的模型优于翻译指令，但翻译过的基准会用共享的翻译腔假象掩盖差距；印度区域 LLM（nanda-10b、airavata-7b）的文化知识**并未**超过其基础模型——这一现象被 arxiv:2505.21548 标记为**文化化石化**（cultural fossilization）
+
+<Callout type="info">
+**三大核心挑战**（按 arxiv:2406.12822、AceGPT、TIFD 共识）  
+① **种子稀缺**：Self-Instruct 起步所需的 175 条人工种子任务，在多数语言中没有自然等价物  
+② **引导失败**：教师模型（GPT-4、Claude-3.5）在目标语言上自身能力弱时，蒸馏**放大**而非校正错误  
+③ **文化真实性**：约 28% 的知识题在文化上敏感（Global-MMLU），翻译基准隐藏了这一差距
+</Callout>
+
+## 基础合成方法速览
+
+全部低资源方法都是下列英语范式的改写或混合。
+
+| 方法 | 代表工作 | 关键思想 | 规模 | 成本 |
+| --- | --- | --- | --- | --- |
+| **Self-Instruct** | Wang et al. ACL 2023 | 175 条人工种子 → GPT-3 迭代扩增 | 52K | &lt;$100 |
+| **Alpaca** | Taori et al. 2023 | `text-davinci-003` 为教师简化批处理 | 52K | &lt;$500 |
+| **Evol-Instruct** | Xu et al. ICLR 2024 | 5 种深化操作 + 1 种广度变异重写种子 | 250K | — |
+| **Persona 驱动** | PersonaHub, Chan/Ge 2024 | 10 亿个人物角色作为条件 | 10亿 | — |
+| **Humpback** | Li et al. ICLR 2024 Oral | **反向翻译**：小种子教 LLM 从网页预测指令 | 502K→41K | — |
+| **Magpie** | Xu et al. ICLR 2025 | **零种子**：只喂聊天模板前缀让模型自回归出 prompt | 400万→30万 | — |
+| **STaR/RFT/ReST** | Zelikman et al. 2022 起 | 可验证正确性当过滤器；**不同推理路径**比样本数更重要 | — | — |
+
+共同点：**合成后过滤**是永久固定环节——Wang 等人自己的审计发现合成对中约 46% 存在问题。
+
+## 面向低资源的五条路径
+
+### 路径 1：基于翻译（最简单、最危险）
+
+**Bactrian-X**（Li et al. 2023）把 Alpaca+Dolly 用 Google 翻译投射到 51 种语言、每种配一个 LoRA adapter，共 340 万条。**Phoenix**（Chen et al. 2023）区分了**后答策略**（翻译指令，原生回答）与**后译策略**（先英语作答再翻译），前者保文化但损失流畅、后者反之。
+
+<Callout type="warn">
+**纯 MT 的局限已被反复量化**：SEACrowd 报告即使专为东南亚的 SFT 模型在 SEA 语言中也只有 **57.71%** 的输出被原生说话人认为"自然"——塔加洛仅 11.58%、缅甸 19.47%。Fu et al.（EMNLP 2025）记录跨语言 LLM-judge 一致性 Fleiss' κ ≈ 0.3，这对本领域报告的每个胜率都是一个警告。
+</Callout>
+
+### 路径 2：跨语言迁移与多语合成
+
+- **xP3 / BLOOMZ / mT0**（Muennighoff et al. ACL 2023）确立了"英语提示多任务 FT 即可零样本泛化到预训练见过的语言"
+- **Okapi**（Lai et al. 2023）用 ChatGPT（而非 Google Translate）向 26 语翻译，首个开放多语 RLHF 管线
+- **Aya Dataset / Aya 23 / Aya Expanse**（Cohere for AI，Singh 2024 / Aryabumi 2024 / Dang 2024）重置上限——65 语 2997 名合作者 20.4 万条人工对；Aya 23 做了**深度优于广度**的反转（101 → 23 语）并击败 Gemma/Mistral
+
+### 路径 3：原生说话人标注与社区驱动
+
+参与式研究现在是中心方法论。按来源的**同行批准比率**（Aya UI 数据）：
+
+| 来源类型 | 批准率 |
+| --- | --- |
+| 原始人工标注 | **0.81** |
+| 翻译 | 0.70 |
+| 模板化 | 0.62 |
+| xP3 风格 | 0.50 |
+
+非洲 NLP 社区的 **Masakhane** 体系（MasakhaNER 2.0、MasakhaNEWS、AfriInstruct、AfroBench）与伦理框架（Esethu 许可）已经把数据互惠正式化——**Umuntu Ngumuntu Ngabantu**（乌班图：我因他人而为人）成为低资源治理的参考。
+
+### 路径 4：零种子与最小种子
+
+| 方法 | 核心 | 低资源可迁移性 |
+| --- | --- | --- |
+| **GLAN**（Li et al. 2024） | 构建知识分类法 → 从叶节点生成 | 依赖教师流利掌握分类法——藏语、克丘亚不适用 |
+| **Bonito**（Nayak et al. 2024） | 训练一个 7B 模型把任何未标注文本 + 任务标签 → 指令 | 比 next-token 适配 +22.1 F1 |
+| **LongForm**（Köksal et al. 2024） | 人工撰写文档作为"黄金输出"，反向找可信指令 | 幻觉比前向合成更少 |
+| **Magpie** | 只喂 chat-template 前缀 | 教师不流利的语言中**急剧退化**；社区改编用 logit processor + 语种 ID 过滤 |
+
+### 路径 5：反向翻译与单语锚定
+
+在原生语料中**锚定合成**是所有 2024-2025 最先进工作的共同答案：
+
+- **COIG-Kun**（Zheng et al. 2024）：Humpback 在中文上的最佳移植，100 万条悟道/万卷/SkyPile 网页片段 → Yi-6B 标签模型 → 关键的**答案打磨**（reshape 原文以匹配幻觉指令）
+- **MURI**（TACL 2025）：从原生目标语言文本生成指令，明确定位为**翻译腔的解药**
+- **班智达 Banzhida**（Pan et al. 2025）：72 GB 清洗藏语语料，四个渠道（公开 + 爬取 + **翻译合成** + 宗教档案）+ 跨语言汉-藏-英平行模板
+
+### 路径 6：中转语言推理（PLUG）
+
+Zhang et al.（ACL 2024）提出 **PLUG**：明确训练模型**将指令翻译为英语 → 用英语推理 → 翻译回去**。在 X-AlpacaEval 上显著击败单语调优，但完全不承诺英语的文化内容——在中等资源水平上表现最强。
+
+## 方法论权衡矩阵
+
+<Mermaid chart={`graph LR
+    A["基于翻译<br/>Bactrian-X / Okapi"] -->|"廉价扩展<br/>50+ 语×百万样本"| E["判别任务 ✅<br/>生成任务 ❌"]
+    B["原生标注<br/>Aya 人工 / CIDAR"] -->|"10-20万/语<br/>批准率 0.81"| F["文化敏感 ✅<br/>昂贵"]
+    C["反向翻译 / 单语锚定<br/>Humpback / Kun / 班智达"] -->|"1M+/语<br/>避免蒸馏英语文化"| G["兼顾两者"]
+    D["中转语言 / 混合配方<br/>PLUG / Aya Expanse / 班智达"] -->|"利用英语推理<br/>但不承诺英语内容"| H["中等资源最强"]`} />
+
+**混合配方**已主导 2024-2025 SOTA：
+- **Aya Expanse**：数据套利（多教师采样）+ 在线多语 DPO + 模型合并（对 Llama-3.1-70B 胜率 54%）
+- **班智达**：MT + 宗教档案 + 跨语言平行模板 + 原生审查
+- **Sarvam-M**：课程 SFT → RLVR，印度语平均 +20%
+- **SeaLLMs v3**：两阶段 SFT + **自偏好 DPO**（用自己而非 GPT-4 做判官）
+
+## 案例研究：藏语从 T-LLaMA 到班智达
+
+藏语自 2024 年起成为中国机构测试上述每一种技术的**实验室**。
+
+<Steps>
+<Step>
+**编码器底座**（2022-2023）：TiBERT（中央民大）与 MiLMo 提供基础；MC2 语料库（Zhang et al. ACL 2024）整合藏/蒙/维/哈四语
+</Step>
+<Step>
+**生成时代起步**：T-LLaMA（Lv et al. 2024）扩展 LLaMA-2-7B 词表 8000 个藏语 SentencePiece token，22 亿藏语字符 CPT；Tibetan-LLaMA 2 消融证明**词表扩展、CPT、SFT 三者缺一不可**
+</Step>
+<Step>
+**SFT 开始有指令**：TIFD（SciEngine 2024）用 GPT-4 生成响应 + 严格过滤 → 11,535 条藏语指令对。一个**诚实的承认**：即使 GPT-4 糟糕的藏语输出，经人工审查仍可用
+</Step>
+<Step>
+**完整生命周期资源**：Sun-Shine / TIB-STC（Gao et al. 2025）110 亿 token 语料 + 42,676 条 Alpaca-Ti + Safety-Prompts-Ti + CValues-Ti + hh-rlhf-Ti，在 LLaMA-3.1-8B 上跑 CPT → LoRA-SFT → LoRA-DPO 三阶段
+</Step>
+<Step>
+**当前 SOTA 班智达**（Pan et al. 2025）：Qwen2.5-7B + 72 GB 清洗藏语 + 跨语言汉-藏-英平行指令模板，让中文推理**贯穿到藏语输出**
+</Step>
+<Step>
+**思维链扩展**：TIBSTC-CoT（2025）用 **Claude-3.5-Sonnet** 作为问题生成器，首个藏语 CoT 指令集
+</Step>
+<Step>
+**评测基础设施**：TLUE（Gao et al. EMNLP 2025）与 MiLiC-Eval 证实大多数前沿 LLM 在藏语上**低于随机基线**——评测本身推动了数据构建的升级
+</Step>
+</Steps>
+
+<Callout type="info">
+**为藏语课的学生能得出的一条最简规则**（综述结论）：从 Qwen2.5 等具有原生字符覆盖的基础开始 → 在宗教/文学/网络语料上 CPT → 用强教师在中文/英语源侧合成 + 专用 MT 翻译 + 原生审计 → 混入小而高质量的人工和反向翻译子集 → 用文化原生评测（TLUE、MiLiC-Eval）关闭循环。
+</Callout>
+
+## LLM 作为教师的引导问题
+
+一个反复出现的诊断：**GPT-4 和 Claude-3.5 在低资源语言中的"理解能力"实质性地超过其"生成能力"**——它们是过得去的翻译者和评判者，但是**不可靠的作者**。Chirkova & Nikoulina（2024）在人工评估中发现英语调优的模型在非英语输出中事实准确性仅 **1.46 vs 1.80**。
+
+**缓解四个配方**（案例研究反复可见）：
+
+1. 源侧英语生成 → 专用 MT 翻译（IndicTrans2 / NLLB / Google Translate）
+2. 原生语料锚定（AceGPT 用 Quora 阿拉伯问题、COIG-Kun 用万卷文档、班智达用宗教档案）
+3. 人在回路的文化审查（CIDAR 12 名评审员）
+4. 中转语言推理 + 反向翻译（PLUG）
+
+## 评测差距
+
+预训练覆盖语言约 200 种，后训练基准覆盖语言约 45 种——**比率约 5:1**。最新的**文化原生基准**（Singh 等 Global-MMLU，Romanou 等 INCLUDE）暴露了翻译基准隐藏的真实差距：
+
+- **CIDAR 的 1 万条文化适应 vs 30 万条未本地化翻译**：前者完胜
+- **Aya 人工 0.81 vs xP3 0.50 批准率差距**
+- **Aya 23 从 101 语减到 23 语**：深度优于广度的反转
+- **Fu et al. κ ≈ 0.3**：多语 judge 可靠性警告，破坏一半报告的胜率
+
+## 给课程使用者的实操建议
+
+<Callout type="tip">
+如果你要在一个低资源语言/方言/垂直领域上做 SFT：
+
+1. **先评测再合成**：用 Belebele / MMMLU / 你的任务专属基准给基础模型打底分，避开"合成了才发现模型根本不会该语言"
+2. **首选原生语料锚定**：网络/书籍/对话作为 anchor，比 Alpaca 翻译产出更有文化真实性
+3. **教师模型选择要看下游语言**：GPT-4 译中文可以，写藏语不行；Claude-3.5 在某些语言上优于 GPT-4
+4. **混合配方而非单一路径**：Aya Expanse / 班智达 / Sarvam-M 的共性——都不是单一来源
+5. **用 LLM-as-Judge 时记得校准 κ**：位置偏差 + 冗长偏差 + 语种偏好叠加后，报告置信区间
+</Callout>
+
+## 关键词
+
+`Self-Instruct` · `Alpaca` · `Evol-Instruct` · `Humpback` · `Magpie` · `Bactrian-X` · `Aya` · `CIDAR` · `COIG-Kun` · `班智达 Banzhida` · `Sun-Shine` · `TIFD` · `PLUG` · `Cultural Fossilization` · `Translationese`

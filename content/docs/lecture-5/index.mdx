@@ -1,60 +1,74 @@
 ---
 title: "第5讲：数据工程"
-description: "为大模型准备数据——从术语抽取到合成扩增再到质量控制"
+description: "为大模型准备数据——从低资源合成到 SFT 格式规范、数据来源、质量过滤与合成扩增"
 ---
 
 ## 引言：被低估的核心能力
 
-在大模型时代，"数据工程"（Data Engineering）常常被视作训练流程中枯燥的"前处理"环节，但它恰恰是最被低估、也最能决定最终模型质量的能力。Tülu 3、LIMA、MAGPIE 等代表性工作反复证明：**模型能力的天花板，往往不是由算法或参数量决定，而是由训练数据的质量、多样性与结构决定**。在指令微调（SFT）阶段，1,000 条精选的高质量样本，足以超越 50,000 条噪声样本训练出的模型（Zhou et al., 2023）；而在低资源语言场景中，CIDAR 以 1 万条本地化样本击败了规模大 30 倍的翻译数据（Alyafeai et al., 2024）。
+在大模型时代，"数据工程"（Data Engineering）常常被视作训练流程中枯燥的"前处理"环节，但它恰恰是最被低估、也最能决定最终模型质量的能力。Tülu 3、LIMA、MAGPIE 等代表性工作反复证明：**模型能力的天花板，往往不是由算法或参数量决定，而是由训练数据的质量、多样性与结构决定**。在指令微调（SFT）阶段，1,000 条精选的高质量样本足以超越 50,000 条噪声样本训练出的模型（Zhou et al., 2023）；而在低资源语言场景中，CIDAR 以 1 万条本地化样本击败了规模大 30 倍的翻译数据（Alyafeai et al., 2024）。
 
-因此，**做数据不是"洗数据"，而是一条完整的工程管线**：它涵盖领域语料抽取、术语构建、指令合成、格式规范、质量过滤、去污染、评估与迭代。掌握这套能力，意味着你能够为任何垂直领域（法律、医疗、学术、翻译记忆）定制出一支"合身"的模型。本讲将带你系统走完这条管线。
+因此，**做数据不是"洗数据"，而是一条完整的工程管线**：它涵盖数据来源选型、指令合成、格式规范、质量过滤、去污染、评估与迭代。本讲按照"**低资源合成 → 准备 SFT 数据 → 数据来源**"的顺序展开，让你既能为英语主流场景也能为中文、藏语、方言等中低资源场景构建高质量数据集。
 
 ## 学习目标
 
 完成本讲后，你将能够：
 
-1. **建立** 为 LLM 做数据的全景视角：预训练语料 vs. SFT 指令 vs. 偏好对 vs. 评估集
-2. **使用** 统计/规则/神经/低资源方法从领域文档中抽取术语
-3. **设计** 可复用的 SFT 数据格式（ShareGPT / Alpaca / OpenAI messages / ChatML）与掩码损失
-4. **运用** 质量过滤技术：Perplexity filter、语义去重、毒性检测、多样性指标
-5. **合成** 高质量指令数据：Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven
-6. **独立交付** 一个 500-1000 条规模的小型领域 SFT 数据集并配文档化的构建流程
+1. **理解** 低资源语言 SFT 数据合成的方法谱系：翻译法、跨语言迁移、原生标注、零种子、反向翻译、中转语言推理——及各自的权衡
+2. **设计** 可复用的 SFT 数据格式（ShareGPT / Alpaca / OpenAI messages / ChatML）与掩码损失
+3. **导航** 主流开源数据集（Alpaca、Dolly、Aya、UltraChat、HH-RLHF 等）并识别许可证陷阱
+4. **运用** 合成方法（Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven）和质量过滤技术
+5. **独立交付** 一个 500-1000 条规模的小型领域 SFT 数据集并配文档化的构建流程
 
 ## 学时分配
 
 | 环节 | 时长 | 内容 |
 | --- | --- | --- |
-| 讲授 | ~80 分钟 | 术语抽取 / SFT 数据规范 / 质量过滤 / 合成数据 |
+| 讲授 | ~80 分钟 | 低资源合成 / SFT 数据规范 / 数据来源 / 合成数据 / 质量过滤 |
 | 上机实验 | ~80 分钟 | 构建 500-1000 条的领域 SFT 数据集 |
 
 ## 课程内容
 
 <Cards>
-  <Card title="5.1 术语抽取" href="/docs/lecture-5/terminology-extraction">
-    方法谱系：TF-IDF、C-value/NC-value、POS pattern、BERT-NER 微调、GPT Prompt；低资源跨语言映射
+  <Card title="5.1 低资源语言 SFT 数据合成" href="/docs/lecture-5/low-resource-synthesis">
+    从 Self-Instruct 到混合配方：六条路径 + 藏语案例从 T-LLaMA 到班智达 + 核心权衡矩阵
   </Card>
-  <Card title="5.2 SFT 数据准备" href="/docs/lecture-5/sft-data-preparation">
-    数据类型谱系：通用指令 / 领域 / 对话 / 工具调用；Alpaca、ShareGPT、OpenAI messages、ChatML 格式规范；数据去污染
+  <Card title="5.2 准备 SFT 数据" href="/docs/lecture-5/sft-data-preparation">
+    数据类型谱系；Alpaca / ShareGPT / OpenAI messages / ChatML 格式规范；chat template 与掩码损失；去污染
   </Card>
-  <Card title="5.3 质量过滤" href="/docs/lecture-5/quality-filtering">
-    Perplexity filter、n-gram 覆盖、嵌入语义去重、毒性检测、多样性指标；过滤决策树
+  <Card title="5.3 常见数据来源" href="/docs/lecture-5/data-sources">
+    主流开源数据集清单、数据枢纽（HF / ModelScope / BAAI）、许可证与合规、自建 vs 采购决策
   </Card>
   <Card title="5.4 合成数据" href="/docs/lecture-5/synthetic-data">
     Self-Instruct、Evol-Instruct、MAGPIE、Persona-driven；Judge filtering 与合成数据风险
+  </Card>
+  <Card title="5.5 质量过滤" href="/docs/lecture-5/quality-filtering">
+    Perplexity filter、n-gram 覆盖、嵌入语义去重、毒性检测、多样性指标；过滤决策树
   </Card>
   <Card title="上机实验" href="/docs/lecture-5/lab">
     构建 500-1000 条中文领域 SFT 数据集，覆盖生成、过滤、格式化、评估全流程
   </Card>
 </Cards>
 
+## 本讲在全课程中的位置
+
+<Mermaid chart={`graph LR
+  D["第5讲 数据工程<br/>(准备 SFT 数据)"] --> F["第6讲 大模型微调<br/>(SFT + LoRA)"]
+  F -.->|"深入"| P["姊妹课程:<br/>大语言模型后训练"]
+  style D fill:#FDF2F3,stroke:#8C0515,stroke-width:2px`} />
+
 ## 参考材料
 
-- 课程内部材料：`low_resource_sft_translation_cn.md`（"低资源术语抽取 + SFT 数据扩增"案例）
-- *Self-Instruct*（Wang et al., ACL 2023）
-- *MAGPIE: Alignment Data Synthesis from Scratch*（Xu et al., ICLR 2025）
-- *LIMA: Less Is More for Alignment*（Zhou et al., NeurIPS 2023）
-- *Evol-Instruct / WizardLM*（Xu et al., ICLR 2024）
+- **主线综述（课程内部）**：`低资源语言SFT数据合成文献综述.md`——2023-2025 年约 70 篇论文的系统梳理，覆盖基础合成到案例研究
+- **补充材料（课程内部）**：`low_resource_sft_translation_cn.md`（低资源翻译场景的 SFT 数据扩增）
+- *Self-Instruct*（Wang et al., ACL 2023，arXiv:2212.10560）
+- *LIMA: Less Is More for Alignment*（Zhou et al., NeurIPS 2023，arXiv:2305.11206）
+- *Evol-Instruct / WizardLM*（Xu et al., ICLR 2024，arXiv:2304.12244）
+- *MAGPIE: Alignment Data Synthesis from Scratch*（Xu et al., ICLR 2025，arXiv:2406.08464）
+- *Aya Dataset*（Singh et al., ACL 2024，arXiv:2402.06619）
+- *CIDAR*（Alyafeai et al., Findings of ACL 2024，arXiv:2402.03177）
+- *Humpback / Instruction Back-Translation*（Li et al., ICLR 2024 Oral，arXiv:2308.06259）
+- *班智达 Banzhida*（Pan et al., 2025，arXiv:2507.09205）——藏语当前 SOTA
 
 ## 关键词
 
-`Terminology Extraction` · `SFT Data` · `ShareGPT Format` · `ChatML` · `Self-Instruct` · `MAGPIE` · `Perplexity Filter` · `Semantic Deduplication` · `Data Contamination` · `Diversity Score`
+`SFT Data` · `Low-Resource Synthesis` · `Self-Instruct` · `MAGPIE` · `Humpback` · `CIDAR` · `Aya` · `班智达` · `ShareGPT` · `ChatML` · `Data Sources` · `License Compliance` · `Perplexity Filter` · `Cultural Fossilization`
