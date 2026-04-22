@@ -144,7 +144,7 @@ Humpback-65B 在 AlpacaEval 上击败 Guanaco、LIMA 和 Falcon-Instruct——�
 
 ## 六、质量控制：Judge Filtering
 
-合成数据的 46% 问题样本必须被过滤掉。**LLM-as-Judge** 是最主流的工具（详见[第 8 讲 LLM as Judge](/docs/lecture-8)）：
+Self-Instruct 自己的审计（Wang et al. 2023，200 条抽样，54% 三维度全对 → 46% 至少有一处问题，**这是 2022 年 GPT-3 做教师下的数字**）奠定了"合成后必须过滤"的行规。现代管线（GPT-4 / Claude-3.5 做教师）错误率显著降低，但"过滤"本身作为流程固定环节已不再是可选项。**LLM-as-Judge** 是最主流的过滤工具（详见[第 8 讲 LLM as Judge](/docs/lecture-8)）：
 
 ```python
 JUDGE_PROMPT = """你是一位 SFT 数据质检员。请从以下维度对一条(指令, 回复)对打 1-5 分：
@@ -204,7 +204,7 @@ Alpaca 系模板："Below is an instruction... Write a response..." 训练数据
 | MAGPIE | 从对齐模型前缀诱发 prompt，无需种子 |
 | PersonaHub | 角色多样性驱动的可控生成 |
 | Humpback | 反向翻译：从未标注文档找指令 |
-| Judge | 合成后必须过滤：46% 样本有问题 |
+| Judge | 合成后必须过滤（Self-Instruct 2022 自评三维度全对率 54%） |
 | 风险 | 模式坍塌 / 模板过拟合 / 教师偏置传递 |
 
 ## 下一步
